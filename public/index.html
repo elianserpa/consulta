@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONDOR MEDICAL</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d5d86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CONDOR MEDICAL">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#f3f5f7;--pn:#fff;--ink:#17252e;--mu:#617783;--ln:#d6dee3;--ac:#1d5d86;--acl:#e2eef6;--ok:#17734a;--er:#b3261e;--wl:#fdf0dc}
+@media(prefers-color-scheme:dark){:root{--bg:#10181d;--pn:#18232a;--ink:#e5edf1;--mu:#8fa4ae;--ln:#2b3b44;--ac:#6db4e3;--acl:#1b3544;--ok:#5fcf9a;--er:#ff8a80;--wl:#3b2d17}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);text-transform:uppercase}
+h1,h2,h3{margin:0;font-weight:600}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:7px 9px;text-transform:uppercase}
+input[type=password]{text-transform:none}
+input:focus,select:focus,textarea:focus,button:focus-visible,.p:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button{font:inherit;cursor:pointer;border:1px solid var(--ac);background:var(--ac);color:#fff;border-radius:6px;padding:7px 14px}
+@media(prefers-color-scheme:dark){button{color:#0b1317}}
+button.s{background:transparent;color:var(--ac)}button.d{background:transparent;color:var(--er);border-color:var(--er)}
+button:disabled{opacity:.45;cursor:default}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:2px}
+.top{background:var(--pn);border-bottom:1px solid var(--ln);padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:18px;color:var(--ac)}
+#st{margin-left:auto;font-size:13px;padding:3px 10px;border-radius:12px;background:var(--acl)}
+#st.ok{color:var(--ok)}#st.err{color:var(--er);font-weight:600}
+.app{display:grid;grid-template-columns:310px 1fr;height:calc(100vh - 53px)}
+aside{background:var(--pn);border-right:1px solid var(--ln);padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+#list{overflow:auto;flex:1;margin:0 -6px}
+.p{padding:8px 10px;border-radius:6px;cursor:pointer;border-left:3px solid transparent}
+.p:hover,.p.on{background:var(--acl)}.p.on{border-left-color:var(--ac)}.p b{display:block}.p small{color:var(--mu)}
+main{padding:22px 30px;overflow:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.box{max-width:480px;margin:10vh auto;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:28px;display:grid;gap:12px}
+.box p{color:var(--mu);margin:0}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--pn);color:var(--ink);max-width:480px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#dpdf{width:min(1100px,96vw);max-width:none;height:min(900px,94vh);padding:12px}
+#pdfFrame{display:block;width:100%;height:calc(100% - 54px);border:0;background:#fff}
+@media(max-width:800px){.app{grid-template-columns:1fr;height:auto}aside{max-height:300px}main{padding:16px}}
+textarea{resize:vertical}
+.warn{background:var(--wl);border-left:4px solid #c77a12;padding:8px 12px;margin:10px 0;border-radius:4px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px 14px;margin:10px 0}
+.card header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.card dl{margin:8px 0 0;display:grid;grid-template-columns:130px 1fr;gap:3px 12px}
+.card dt{color:var(--mu);font-size:13px}.card dt.exam-title{font-weight:800;color:var(--ink)}.card dd{margin:0;white-space:pre-wrap}.vital-alert{display:inline-block;color:#c62828;font-size:.8em;line-height:1;margin-left:4px;vertical-align:middle}.vital-live{min-height:0;color:#b3261e;font-size:11px;line-height:1.35;margin-top:3px}.vital-live:empty{display:none}.vital-live .vital-alert{font-size:12px}.bmi-guidance{font-size:11px;color:var(--mu);margin-top:3px;line-height:1.35}.oz-toggle{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:9px 11px;border:1px solid var(--ln);border-radius:7px;background:var(--pn);width:max-content;color:var(--ink);font-weight:700}.oz-toggle input{width:18px;height:18px;margin:0;accent-color:#f28c28}.oz-badge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:7px;width:23px;height:23px;border-radius:50%;background:#f28c28;color:#fff;font-size:9px;font-weight:800;letter-spacing:-.5px;box-shadow:0 0 0 2px #f28c2840}.vital-value{white-space:nowrap}
+.rw{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:6px;align-items:center}
+#sug{position:fixed;z-index:60;background:var(--pn);border:1px solid var(--ln);border-radius:6px;max-height:260px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.18);display:none}
+#sug div{padding:6px 10px;cursor:pointer}#sug div:hover{background:var(--acl)}
+#sug button{display:block;width:100%;text-align:left;border-radius:0;padding:10px;border:0;border-top:1px solid var(--ln);background:var(--acl);color:var(--ac);font-weight:600}
+#sug button:focus-visible,#sug button:hover{background:var(--ac);color:var(--pn)}
+#dnewcat{width:min(540px,94vw);max-width:none;max-height:90vh;overflow:auto}
+#dnewcat .hint{color:var(--mu);font-size:13px;margin:6px 0}
+#dnewcat .field{margin-top:10px}
+#pv{display:none}
+@media print{
+@page{size:A4 portrait;margin:25mm 30mm!important}
+body>*:not(#pv){display:none!important}
+#pv{display:block;--mu:#444;--ln:#999;--pn:#fff;--ink:#000}
+body{background:#fff;color:#000}
+#pv .doc{font-family:Roboto,Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;color:#232b30}
+#pv .doc h1{font-family:Roboto,Arial,Helvetica,sans-serif;text-align:center;font-size:16pt;line-height:1.2;color:#111;margin:0 0 5pt;letter-spacing:.35pt;font-weight:700}
+#pv .doc h1::after{content:"";display:block;width:155pt;border-bottom:1pt solid #b58b32;margin:5pt auto 0}
+#pv .doc h2{font-size:10pt;color:#155765;margin:0 0 5pt}
+#pv .doc .doc-meta{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 14pt;background:#eaf1f2;break-inside:avoid}
+#pv .doc .doc-meta>div{padding:7pt 9pt}
+#pv .doc .doc-meta>div+div{border-left:1px solid #fff}
+#pv .doc .doc-meta span{display:block;font-size:8pt;line-height:1.25;color:#155765;font-weight:700;text-transform:uppercase;margin-bottom:3pt}
+#pv .doc .doc-meta strong{font-size:11pt;color:#232b30}
+#pv .doc .doc-section{margin:11pt 0 0}
+#pv .doc .doc-section-title{font-family:Roboto,Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;color:#155765;font-weight:700;margin:0 0 5pt;break-after:avoid}
+#pv .doc .doc-fields p{margin:0 0 4pt}
+#pv .doc .doc-fields b{font-weight:700}
+#pv .doc .doc-study{background:#f5f7f7;padding:9pt 11pt;margin:0 0 5pt;break-inside:avoid}
+#pv .doc .doc-study h3{font-size:11pt;line-height:1.25;color:#155765;margin:0 0 4pt}
+#pv .doc .doc-study p{margin:2pt 0 0}
+#pv .doc .doc-study ol{margin:0;padding-left:18pt}
+#pv .doc .doc-study li{padding:0 0 3pt}
+#pv .doc .doc-medication{margin:0 0 10pt;break-inside:avoid}
+#pv .doc .doc-medication b:first-child{font-size:11pt;color:#155765}
+#pv .doc .doc-medication p{margin:3pt 0}
+#pv .card{break-inside:avoid;border:1px solid #999}
+#pv .sig{margin:22pt 0 0 auto;text-align:right;break-inside:avoid;width:100%;page-break-inside:avoid}
+#pv .sig .doc-signature-line{height:70pt;width:185pt;margin:0 0 3pt auto;border-bottom:1px solid #333}
+#pv .sig .doc-signature-label{font-weight:700;font-size:9pt}
+#pv .sig .doc-signature-logo{display:block;width:min(58mm,100%);max-height:19mm;object-fit:contain;object-position:right center;margin:60pt 0 0 auto}
+#pv .doc .doc-print-date{font-size:8pt;color:#5c6870;text-align:right;margin-top:12pt}
+}
+
+@media(max-width:600px){.card dl{grid-template-columns:1fr}}
+.doc{font-family:Roboto,Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;color:#232b30}
+.doc h1{text-align:center;font-family:Roboto,Arial,Helvetica,sans-serif;font-size:16pt;line-height:1.2;color:#111;margin:0 0 5pt;letter-spacing:.35pt;font-weight:700}
+.doc h1::after{content:"";display:block;width:155pt;border-bottom:1pt solid #b58b32;margin:5pt auto 0}
+.doc .card dl{grid-template-columns:200px 1fr}.doc .card dt{font-weight:600;color:#000;font-size:inherit}
+.doc .doc-section-title{font-size:10pt;line-height:1.25;color:#155765;font-weight:700;margin:0 0 5pt}
+.doc .doc-fields p{margin:0 0 4pt}
+.doc .doc-study{background:#f5f7f7;padding:9pt 11pt;margin:0 0 5pt}
+.doc .doc-study h3{font-size:11pt;color:#155765;margin:0 0 4pt}
+.sig{margin:22pt 0 0 auto;text-align:right;break-inside:avoid;width:100%}
+.sig .doc-signature-line{height:70pt;width:185pt;margin:0 0 3pt auto;border-bottom:1px solid #333}
+.sig .doc-signature-label{font-weight:700;font-size:9pt}
+.sig .doc-signature-logo{display:block;width:min(58mm,100%);max-height:19mm;object-fit:contain;object-position:right center;margin:60pt 0 0 auto}
+</style>
+</head>
+<body>
+<div class="top"><h1>CONDOR MEDICAL</h1><span id="who" style="color:var(--mu);font-size:13px"></span><button class="s" id="inst" style="display:none">Instalar app</button><button class="s" id="bk" style="display:none">Respaldos</button><button class="s" id="cat" style="display:none">Catálogos</button><button class="s" id="logoBtn" style="display:none">Logo de documentos</button><input type="file" id="logoFile" accept="image/png" hidden><button class="s" id="out" style="display:none">Salir</button><span id="st"></span></div>
+<div id="root"></div>
+<div id="pv"></div>
+<dialog id="dcert" style="width:min(560px,92vw)"></dialog>
+<dialog id="dcat" style="width:min(560px,92vw)"></dialog>
+<dialog id="dnewcat" aria-labelledby="newcat_title"></dialog>
+<dialog id="dbk" style="width:min(560px,92vw)"></dialog>
+
+<dialog id="dmail" style="width:min(680px,94vw)"></dialog>
+<dialog id="dpdf"><iframe id="pdfFrame" title="Previsualización del documento PDF"></iframe><div class="row"><button id="pdfPrint">Imprimir</button><button class="s" id="pdfClose">Cerrar</button></div></dialog>
+<dialog id="dlg"><h3>Se detectó una modificación externa</h3><p>Este paciente fue modificado desde otro equipo después de que lo abriste. Seleccione qué versión desea conservar.</p>
+<div class="row"><button id="keepMine">Conservar mi versión</button><button class="s" id="keepDisk">Conservar la guardada</button></div></dialog>
+<script src="./growth-reference.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+document.addEventListener('input',e=>{const el=e.target;if(!(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)||el.type==='password'||el.type==='file')return;const v=el.value.toLocaleUpperCase('es-EC');if(v===el.value)return;let p=null;try{p=el.selectionStart}catch{}el.value=v;try{if(p!==null)el.setSelectionRange(p,p)}catch{}},true);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const F=['nombres','apellidos','cedula','fecha_nacimiento','sexo','telefono','direccion','email','contacto_emergencia_nombre','contacto_emergencia_telefono','afiliacion_tipo','afiliacion_numero','afiliacion_empresa','afiliacion_observaciones'];
+let sb,PAC=[],cur=null,dirty=false,dirtyA=false,dirtyC=false,dirtyO=false,dev=localStorage.getItem('hc_equipo')||'',docLogo='./logo-medico.png';
+function status(t,c){const e=$('#st');e.textContent=t||'';e.className=c||'';e.style.display=t?'':'none'}
+function screen(h){$('#root').innerHTML=h}
+function edad(f){if(!f)return'';const n=new Date(f),h=new Date();let a=h.getFullYear()-n.getFullYear();if(h<new Date(h.getFullYear(),n.getMonth(),n.getDate()))a--;return a>=0?a+' años':''}
+// Clave publishable: puede estar en el cliente; los datos siguen protegidos por RLS y Auth.
+const PROJECT_URL='https://rvlctiedtomsnnzqkvuz.supabase.co';
+const PUBLISHABLE_KEY='sb_publishable_O2IPaW8HNFV0vIP_IXd4gA_jaRcTzrw';
+function init(){
+  status('');if(typeof supabase==='undefined'){screen('<div class="box"><h2>Sin conexión</h2><p>No se pudo cargar la librería de Supabase. Revisa tu conexión a internet y recarga la página.</p></div>');return}
+  localStorage.removeItem('hc_sb');
+  sb=supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
+  login();
+}
+function login(){
+  $('#out').style.display='none';$('#cat').style.display='none';$('#bk').style.display='none';$('#logoBtn').style.display='none';$('#who').textContent='';
+  screen(`<div class="box"><h2>Iniciar sesión</h2><div><label for="e">Correo</label><input id="e" type="email" autocomplete="username"></div><div><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password"></div><button id="go">Entrar</button></div>`);
+  const go=async()=>{status('Verificando...');const{data,error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#pw').value});
+    if(error){status('No se pudo iniciar sesión','err');return alert('Correo o contraseña incorrectos.')}start(data.user)};
+  $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+async function start(u){
+  if(!dev){dev=(prompt('Nombre de este equipo (ej.: MacBook consultorio):')||'equipo').trim();localStorage.setItem('hc_equipo',dev)}
+  resetStudyCatalog();uid=u.id;MED=(u.user_metadata&&u.user_metadata.medico)||{catalogo_estudios:[]};$('#who').textContent=u.email;$('#out').style.display='';$('#cat').style.display='';$('#cat').onclick=()=>catDlg();$('#bk').style.display='';$('#bk').onclick=()=>bkDlg();$('#logoBtn').style.display='';$('#out').onclick=async()=>{await sb.auth.signOut();resetStudyCatalog();MED={catalogo_estudios:[]};uid='';PAC=[];cur=null;login()};
+  await loadDocLogo();await loadAll();
+  ensureAutomaticBackup().catch(e=>{console.error('No se pudo iniciar el respaldo automático:',e.message);status('No se pudo iniciar el respaldo automático','err')});
+}
+async function loadAll(){
+  status('Leyendo...');const{data,error}=await fetchAll('pacientes','apellidos');
+  if(error){status('Error al leer','err');return alert('No se pudieron leer los pacientes. ¿Ejecutaste el archivo SQL? Detalle: '+error.message)}
+  PAC=data.map(d=>({d}));status(PAC.length+' paciente(s)','ok');layout();
+}
+function layout(){
+  screen(`<div class="app"><aside><input id="q" type="search" placeholder="Buscar por nombre o cédula" aria-label="Buscar paciente"><button id="nw">Nuevo paciente</button><div id="list"></div></aside><main id="m"><p style="color:var(--mu)">Elige un paciente o crea uno nuevo. Total: <b>${PAC.length}</b></p></main></div>`);
+  $('#q').oninput=list;$('#nw').onclick=newP;list();
+}
+function list(){
+  const q=($('#q')?.value||'').toLowerCase().trim();
+  const ps=PAC.filter(r=>!q||((r.d.nombres||'')+' '+(r.d.apellidos||'')+' '+(r.d.cedula||'')).toLowerCase().includes(q)).sort((a,b)=>((a.d.apellidos||'')+a.d.nombres).localeCompare((b.d.apellidos||'')+b.d.nombres));
+  $('#list').innerHTML=ps.map(r=>`<div class="p ${cur===r?'on':''}" data-i="${PAC.indexOf(r)}" tabindex="0"><b>${esc((r.d.apellidos+' '+r.d.nombres).trim()||'Sin nombre')}${r.isNew?' (sin guardar)':''}${r.d.ozempic?'<span class="oz-badge" title="OZEMPIC" aria-label="OZEMPIC">OZ</span>':''}</b><small>${esc(r.d.cedula||'Sin cédula')}${r.d.fecha_nacimiento?' · '+edad(r.d.fecha_nacimiento):''}</small></div>`).join('')||'<div style="padding:8px;color:var(--mu)">Sin pacientes</div>';
+  $('#list').onclick=e=>{const d=e.target.closest('.p');if(d)openP(PAC[d.dataset.i])};
+  $('#list').onkeydown=e=>{if(e.key==='Enter'){const d=e.target.closest('.p');if(d)openP(PAC[d.dataset.i])}};
+}
+async function leave(){
+  if((dirty||dirtyA||dirtyC||dirtyO)&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return false;
+  if(cur&&cur.isNew)PAC=PAC.filter(x=>x!==cur);dirty=dirtyA=dirtyC=dirtyO=false;return true;
+}
+async function newP(){if(!await leave())return;const d={};F.forEach(k=>d[k]='');d.fecha_nacimiento=null;d.ozempic=false;const r={d,isNew:true};PAC.push(r);cur=null;openP(r,true)}
+async function openP(r,nf){
+  if(r!==cur&&cur&&!await leave())return;cur=r;list();const d=r.d;
+  const f=(k,l,t='text')=>`<div><label for="f_${k}">${l}</label><input id="f_${k}" data-k="${k}" type="${t}" value="${esc(d[k])}"></div>`;
+  $('#m').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="ttl">${esc(((d.nombres||'')+' '+(d.apellidos||'')).trim()||'Nuevo paciente')}</h2><span id="ed" style="color:var(--mu)">${edad(d.fecha_nacimiento)}</span>${r.isNew?'':'<span class="row" style="margin:0"><button class="s" id="pr">Imprimir historia</button><button class="s" id="cm">Certificado médico</button><button class="s" id="mailDocs">Enviar documento digital</button><button class="s" id="ex">Guardar JSON en la nube</button></span>'}</div>
+  <h3 style="margin:16px 0 8px">Identificación</h3><div class="g">${f('nombres','Nombres')}${f('apellidos','Apellidos')}${f('cedula','Cédula')}${f('fecha_nacimiento','Fecha de nacimiento','date')}
+  <div><label for="f_sexo">Sexo</label><select id="f_sexo" data-k="sexo">${['','Femenino','Masculino','Otro'].map(o=>`<option ${d.sexo===o?'selected':''}>${o}</option>`).join('')}</select></div>
+  ${f('telefono','Teléfono','tel')}${f('direccion','Dirección')}${f('email','Email','email')}${f('contacto_emergencia_nombre','Contacto de emergencia')}${f('contacto_emergencia_telefono','Teléfono del contacto','tel')}<label class="oz-toggle" for="f_ozempic"><input id="f_ozempic" data-k="ozempic" type="checkbox" ${d.ozempic?'checked':''}> OZEMPIC</label></div>
+  <h3 style="margin:16px 0 8px">Afiliación</h3><div class="g">
+  <div><label for="f_afiliacion_tipo">Tipo de afiliación</label><select id="f_afiliacion_tipo" data-k="afiliacion_tipo">${['','IESS','ISSFA','ISSPOL','Seguro privado','Sin afiliación','Otro'].map(o=>`<option ${d.afiliacion_tipo===o?'selected':''}>${o}</option>`).join('')}</select></div>
+  ${f('afiliacion_numero','Número de afiliación / póliza')}${f('afiliacion_empresa','Profesión')}${f('afiliacion_observaciones','Observaciones de afiliación')}</div>
+  <div class="row"><button id="sv" ${r.isNew?'':'disabled'}>Guardar cambios</button>${r.isNew?'':'<button class="d" id="dl">Eliminar paciente</button>'}</div>
+  <div id="ant"></div><div id="con"></div>`;
+  dirty=!!r.isNew;dirtyA=false;dirtyC=false;dirtyO=false;
+  if(r.isNew)$('#ant').innerHTML='<p style="color:var(--mu);margin-top:24px">Guarda al paciente para registrar antecedentes, órdenes y consultas.</p>';
+  else{$('#pr').onclick=()=>printView(r);$('#cm').onclick=()=>certForm(r);$('#mailDocs').onclick=()=>openMailChooser(r);$('#ex').onclick=()=>exportPac(r);loadExtras(r)}
+  $('#m').oninput=e=>{const k=e.target.dataset.k;if(!k)return;const d=r.d;d[k]=k==='ozempic'?e.target.checked:(k==='fecha_nacimiento'&&!e.target.value)?null:e.target.value;dirty=true;$('#sv').disabled=false;status('Cambios sin guardar');if(k==='ozempic')list();if(k==='fecha_nacimiento'||k==='sexo')updateLiveVitals(r.d);
+    if(k==='nombres'||k==='apellidos')$('#ttl').textContent=((d.nombres||'')+' '+(d.apellidos||'')).trim()||'Nuevo paciente';if(k==='fecha_nacimiento')$('#ed').textContent=edad(d.fecha_nacimiento)};
+  $('#sv').onclick=async()=>{const w=r.isNew;if(await save(r)){dirty=false;if(w)openP(r);else{$('#sv').disabled=true;list()}}};
+  if($('#dl'))$('#dl').onclick=async()=>{if(!confirm('¿Eliminar a este paciente con todas sus consultas? No se puede deshacer.'))return;
+    status('Guardando...');const{error}=await sb.from('pacientes').delete().eq('id',d.id);
+    if(error){status('Error al guardar','err');return alert(error.message)}PAC=PAC.filter(x=>x!==r);cur=null;dirty=false;scheduleAutoBackup();status('Paciente eliminado','ok');layout()};
+  if(nf)$('#f_nombres').focus();
+}
+function payload(d){const o={updated_by:dev,ozempic:!!d.ozempic};F.forEach(k=>o[k]=d[k]===''&&k==='fecha_nacimiento'?null:d[k]);return o}
+async function save(r,force){
+  status('Guardando...');
+  try{
+    if(r.isNew){const{data,error}=await sb.from('pacientes').insert(payload(r.d)).select().single();if(error)throw error;r.d=data;delete r.isNew;scheduleAutoBackup();status('Guardado correctamente','ok');return true}
+    let q=sb.from('pacientes').update(payload(r.d)).eq('id',r.d.id);if(!force)q=q.eq('version',r.d.version);
+    const{data,error}=await q.select();if(error)throw error;
+    if(!data.length)return await conflict(r);
+    r.d=data[0];scheduleAutoBackup();status('Guardado correctamente','ok');return true;
+  }catch(e){status('Error al guardar','err');alert('No se pudo guardar: '+e.message);return false}
+}
+function conflict(r){
+  status('Conflicto de edición','err');const dl=$('#dlg');dl.showModal();
+  return new Promise(res=>{
+    $('#keepMine').onclick=async()=>{dl.close();const{data}=await sb.from('pacientes').select('*').eq('id',r.d.id).single();
+      if(data){const mine=r.d;r.d={...mine,version:data.version};res(await save(r,false))}else res(false)};
+    $('#keepDisk').onclick=async()=>{dl.close();const{data}=await sb.from('pacientes').select('*').eq('id',r.d.id).single();
+      if(data){r.d=data;dirty=false;status('Se cargó la versión guardada','ok');openP(r)}res(false)};
+  });
+}
+/* ---- FASE 2: antecedentes y consultas ---- */
+const AF=[['patologicos','Patológicos personales'],['quirurgicos','Quirúrgicos'],['traumaticos','Traumáticos'],['alergias','Alergias'],['medicacion_habitual','Medicación habitual'],['familiares','Antecedentes familiares'],['habitos','Hábitos'],['inmunizaciones','Inmunizaciones']];
+const TF=['enfermedad_actual','examen_fisico','tratamiento','indicaciones','resultados','evolucion','observaciones'];
+const VK=['peso','talla','imc','pa','fc','fr','spo2','temperatura'];
+const fmt=iso=>new Date(iso).toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'});
+const loc=iso=>{const d=new Date(iso);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+/* guarda con control de versión; si hubo cambio externo deja elegir */
+async function upsave(tbl,row,o){
+  if(!row){const{data,error}=await sb.from(tbl).insert(o).select().single();if(error)throw error;scheduleAutoBackup();return data}
+  let{data,error}=await sb.from(tbl).update(o).eq('id',row.id).eq('version',row.version).select();if(error)throw error;
+  if(data.length){scheduleAutoBackup();return data[0]}
+  status('Conflicto de edición','err');
+  const{data:db,error:e2}=await sb.from(tbl).select('*').eq('id',row.id).single();if(e2)throw e2;
+  if(confirm('Se detectó una modificación externa del registro. Seleccione qué versión desea conservar.\n\nAceptar = conservar MI versión (reemplaza la guardada)\nCancelar = cargar la versión guardada')){
+    ({data,error}=await sb.from(tbl).update(o).eq('id',row.id).eq('version',db.version).select());if(error)throw error;
+    if(!data.length)throw new Error('El registro volvió a cambiar. Inténtalo otra vez.');scheduleAutoBackup();return data[0]}
+  return db;
+}
+async function loadExtras(r){
+  const[a,c]=await Promise.all([sb.from('antecedentes').select('*').eq('paciente_id',r.d.id).maybeSingle(),sb.from('consultas').select(CCOLS.join(',')).eq('paciente_id',r.d.id).order('fecha',{ascending:false})]);
+  if(cur!==r)return;
+  const er=a.error||c.error;
+  if(er){status('Error al leer','err');return alert('No se pudieron leer los datos. ¿Ejecutaste supabase_actualizacion_3.sql? Detalle: '+er.message)}
+  r.ant=a.data;r.cons=c.data;renderAnt(r);renderCons(r);
+}
+function renderAnt(r){
+  const a=r.ant||{};
+  $('#ant').innerHTML=`${(a.alergias||'').trim()?`<div class="warn"><b>Alergias:</b> ${esc(a.alergias)}</div>`:''}<h3 style="margin:22px 0 8px">Antecedentes</h3><div class="g">${AF.map(([k,l])=>`<div><label for="a_${k}">${l}</label><textarea id="a_${k}" data-a="${k}" rows="3">${esc(a[k])}</textarea></div>`).join('')}</div><div class="row"><button id="sa" disabled>Guardar antecedentes</button></div>`;
+  $('#ant').oninput=e=>{if(!e.target.dataset.a)return;dirtyA=true;$('#sa').disabled=false;status('Cambios sin guardar')};
+  $('#sa').onclick=async()=>{
+    status('Guardando...');const o={updated_by:dev,paciente_id:r.d.id};AF.forEach(([k])=>o[k]=$('#a_'+k).value);
+    try{r.ant=await upsave('antecedentes',r.ant,o);dirtyA=false;renderAnt(r);status('Guardado correctamente','ok')}catch(e){status('Error al guardar','err');alert('No se pudo guardar: '+e.message)}};
+}
+function vitalNumber(v){const n=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null}
+function ageMonths(patient){if(!patient?.fecha_nacimiento)return null;const b=new Date(patient.fecha_nacimiento+'T12:00:00'),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m>=0?m:null}
+function lmsAt(months,sex){const female=['femenino','female','f'].includes(String(sex||'').toLowerCase());const root=window.WHO_BMI_LMS;if(!root)return null;let rows;
+  if(months<60){rows=female?root.girls0:root.boys0;const x=Math.max(0,Math.min(60,months)),i=Math.floor(x),j=Math.min(i+1,60),t=x-i;return rows[i].map((v,k)=>v+(rows[j][k]-v)*t)}
+  if(months<61){const a=female?root.girls0[60]:root.boys0[60],b=(female?root.girls5:root.boys5)[0].slice(1),t=months-60;return a.map((v,k)=>v+(b[k]-v)*t)}
+  rows=female?root.girls5:root.boys5;const x=Math.max(61,Math.min(228,months)),i=Math.floor(x-61),j=Math.min(i+1,rows.length-1),t=x-(61+i);return [1,2,3].map(k=>rows[i][k]+(rows[j][k]-rows[i][k])*t)}
+function bmiZScore(bmi,months,sex){const lms=lmsAt(months,sex);if(!lms)return null;const[L,M,S]=lms;if(!(M>0&&S>0&&bmi>0))return null;return Math.abs(L)<1e-8?Math.log(bmi/M)/S:(Math.pow(bmi/M,L)-1)/(L*S)}
+const PED_VITAL_RANGES=[[0,60,95,120,170,25,60],[3,60,105,115,170,25,60],[6,75,105,110,170,20,55],[12,70,105,105,150,20,45],[24,70,105,95,150,20,40],[48,75,110,80,150,17,30],[72,80,115,75,140,16,30],[96,80,115,70,130,16,30],[120,85,120,60,130,15,25],[144,90,120,65,120,15,25],[168,90,125,60,115,14,25],[192,90,130,60,115,14,25],[204,90,135,60,115,14,25]];
+function pedAgeLabel(months){return months<12?`${Math.max(0,Math.round(months))} MESES`:`${Math.floor(months/12)} AÑOS`}
+function pedVitalRange(months,colLo,colHi){const x=Math.max(0,Math.min(204,months));let i=0;while(i<PED_VITAL_RANGES.length-2&&x>PED_VITAL_RANGES[i+1][0])i++;const a=PED_VITAL_RANGES[i],b=PED_VITAL_RANGES[i+1],t=(x-a[0])/(b[0]-a[0]);return[a[colLo]+(b[colLo]-a[colLo])*t,a[colHi]+(b[colHi]-a[colHi])*t]}
+function vitalAssessment(key,value,patient){const n=vitalNumber(value);if(n===null)return null;const months=ageMonths(patient),adult=months===null||months>=228;let out=false,why='';
+  if(key==='imc'){
+    if(adult){out=n<18.5||n>=25;why=n<18.5?'IMC BAJO (REFERENCIA ADULTA <18,5)':'IMC ELEVADO (REFERENCIA ADULTA ≥25; OBESIDAD ≥30)'}
+    else{const z=bmiZScore(n,months,patient?.sexo);if(z===null)return null;const cutoff=months<60?2:1;out=z< -2||z>cutoff;why=months<60?(z>3?'IMC/EDAD ELEVADO (OMS >+3 DE; REFERENCIA <5 AÑOS)':z>2?'IMC/EDAD ELEVADO (OMS >+2 DE; REFERENCIA <5 AÑOS)':'IMC/EDAD BAJO (OMS <−2 DE; REFERENCIA <5 AÑOS)'):(z>2?'IMC/EDAD ELEVADO (OMS >+2 DE; OBESIDAD)':z>1?'IMC/EDAD ELEVADO (OMS >+1 DE; SOBREPESO)':'IMC/EDAD BAJO (OMS <−2 DE; DELGADEZ)')}
+  }
+  if(key==='fc'){
+    if(adult){out=n<60||n>100;why='FRECUENCIA CARDIACA FUERA DEL RANGO ORIENTATIVO ADULTO (60–100 LPM)'}
+    else{const[lo,hi]=pedVitalRange(months,3,4);out=n<lo||n>hi;why=`FRECUENCIA CARDIACA FUERA DEL RANGO PEDIÁTRICO ORIENTATIVO PARA ${pedAgeLabel(months)} (${Math.round(lo)}–${Math.round(hi)} LPM)`}
+  }
+  if(key==='fr'){
+    if(adult){out=n<12||n>18;why='FRECUENCIA RESPIRATORIA FUERA DEL RANGO ORIENTATIVO ADULTO (12–18 RPM)'}
+    else{const[lo,hi]=pedVitalRange(months,5,6);out=n<lo||n>hi;why=`FRECUENCIA RESPIRATORIA FUERA DEL RANGO PEDIÁTRICO ORIENTATIVO (${Math.round(lo)}–${Math.round(hi)} RPM)`}
+  }
+  if(key==='spo2'){out=n<95||n>100;why='SATURACIÓN FUERA DEL RANGO ORIENTATIVO (95–100%); PUEDE VARIAR POR ALTITUD O CONDICIÓN CLÍNICA'}
+  if(key==='temperatura'){
+    if(adult){out=n<36.5||n>37.3;why='TEMPERATURA FUERA DEL RANGO ORIENTATIVO ADULTO (36,5–37,3 °C)'}
+    else{const neonatal=months<1;out=n<(neonatal?36.5:36)||n>=38;why=neonatal?'TEMPERATURA FUERA DEL RANGO ORIENTATIVO NEONATAL (36,5–<38 °C)':'TEMPERATURA FUERA DEL RANGO PEDIÁTRICO ORIENTATIVO (36–<38 °C)'}
+  }
+  if(key==='pa'){
+    const m=String(value).match(/(\d+(?:[.,]\d+)?)\s*[/–-]\s*(\d+(?:[.,]\d+)?)/);
+    if(m){const sys=vitalNumber(m[1]),dia=vitalNumber(m[2]);if(adult){out=sys<90||sys>120||dia<60||dia>80;why='PRESIÓN ARTERIAL FUERA DEL INTERVALO ORIENTATIVO ADULTO EN REPOSO (90/60–120/80 MMHG)'}else{const[lo,hi]=pedVitalRange(months,1,2);out=sys<lo||sys>hi;why=`PRESIÓN SISTÓLICA FUERA DEL RANGO PEDIÁTRICO ORIENTATIVO PARA LA EDAD (${Math.round(lo)}–${Math.round(hi)} MMHG)`}}
+  }
+  return out?{why,html:`<span class="vital-alert" title="${esc(why)}" aria-label="Valor fuera del rango orientativo: ${esc(why)}">●</span>`}:null;
+}
+function vitalAlert(key,value,patient){return vitalAssessment(key,value,patient)?.html||''}
+function vit(v,patient){v=v||{};const p=[];if(v.peso)p.push(`<span class="vital-value">Peso ${esc(v.peso)} kg</span>`);if(v.talla)p.push(`<span class="vital-value">Talla ${esc(v.talla)} cm</span>`);if(v.imc)p.push(`<span class="vital-value">IMC ${esc(v.imc)}${vitalAlert('imc',v.imc,patient)}</span>`);if(v.pa)p.push(`<span class="vital-value">PA ${esc(v.pa)} mmHg${vitalAlert('pa',v.pa,patient)}</span>`);if(v.fc)p.push(`<span class="vital-value">FC ${esc(v.fc)} lpm${vitalAlert('fc',v.fc,patient)}</span>`);if(v.fr)p.push(`<span class="vital-value">FR ${esc(v.fr)} rpm${vitalAlert('fr',v.fr,patient)}</span>`);if(v.spo2)p.push(`<span class="vital-value">SpO₂ ${esc(v.spo2)} %${vitalAlert('spo2',v.spo2,patient)}</span>`);if(v.temperatura)p.push(`<span class="vital-value">Temp ${esc(v.temperatura)} °C${vitalAlert('temperatura',v.temperatura,patient)}</span>`);return p.join(' · ')}
+function idealWeightGuidance(patient,bmi,peso,talla){const m=ageMonths(patient);if(m!==null&&m<228)return 'EN NIÑOS Y ADOLESCENTES EL IMC SE INTERPRETA POR EDAD Y SEXO; NO SE INDICA UNA META FIJA DE KILOS.';if(bmi===null||!peso||!talla||bmi>=18.5&&bmi<25)return '';const hm=talla/100;if(!(hm>0))return '';const target=bmi<18.5?18.5*hm*hm:24.9*hm*hm;const kg=Math.abs(target-peso);return bmi<18.5?`REFERENCIA ADULTA: FALTARÍAN APROX. ${kg.toFixed(1)} KG PARA ALCANZAR EL LÍMITE INFERIOR DEL IMC 18,5.`:`REFERENCIA ADULTA: SOBRAN APROX. ${kg.toFixed(1)} KG PARA LLEGAR AL LÍMITE SUPERIOR DEL IMC 24,9.`}
+function updateLiveVitals(patient){const val=k=>$('#v_'+k)?.value||'';const bmi=vitalNumber(val('imc'));for(const k of ['imc','pa','fc','fr','spo2','temperatura']){const el=$('#live_'+k);if(!el)continue;const a=vitalAssessment(k,val(k),patient);el.innerHTML=a?`${a.html}<span>${esc(a.why)}</span>`:''}const g=$('#bmi_guidance');if(g)g.textContent=idealWeightGuidance(patient,bmi,vitalNumber(val('peso')),vitalNumber(val('talla')))}
+function consDL(c,patient){
+  const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).join('\n');
+  const md=(c.medicacion||[]).map(m=>[m.medicamento,m.dosis,m.via,m.frecuencia,m.duracion].filter(Boolean).join(' · ')+(m.indicaciones?' ('+m.indicaciones+')':'')).join('\n');
+  const rows=[['Motivo',c.motivo_consulta],['Enfermedad actual',c.enfermedad_actual],['Signos vitales',vit(c.signos_vitales,patient)],['Examen físico',c.examen_fisico],['Diagnósticos',dx],['Tratamiento',md],['Plan complementario',c.tratamiento],['Indicaciones',c.indicaciones],['Exámenes solicitados',c.examenes_solicitados],['Indicaciones del pedido',c.ordenes_observaciones],['Resultados',c.resultados],['Evolución',c.evolucion],['Observaciones',c.observaciones]].filter(x=>x[1]);
+  return '<dl>'+rows.map(x=>`<dt class="${x[0]==='Examen físico'?'exam-title':''}">${x[0]==='Examen físico'?`<b>${x[0]}</b>`:x[0]}</dt><dd>${x[0]==='Signos vitales'?x[1]:esc(x[1])}</dd>`).join('')+'</dl>';
+}
+function renderCons(r){
+  dirtyC=false;
+  $('#con').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:26px 0 8px"><h3>Historial de consultas (${r.cons.length})</h3><button id="nc">Nueva consulta</button></div><div id="ced"></div><div id="cl">${r.cons.map(c=>`<div class="card"><header><b>${esc(fmt(c.fecha))}</b><span>${(c.examenes_solicitados||'').trim()?`<button class="s" data-o="${c.id}">Imprimir pedido</button> `:''}${(c.medicacion||[]).some(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones)||(c.tratamiento||'').trim()||(c.indicaciones||'').trim()?`<button class="s" data-rx="${c.id}">Imprimir receta</button> `:''}<button class="s" data-pc="${c.id}">Imprimir consulta</button> <button class="s" data-z="${c.id}">Certificado</button> <button class="s" data-e="${c.id}">Editar</button> <button class="d" data-x="${c.id}">Borrar</button></span></header>${consDL(c,r.d)}</div>`).join('')||'<p style="color:var(--mu)">Aún no hay consultas.</p>'}</div>`;
+  $('#nc').onclick=()=>editC(r,null);
+  $('#cl').onclick=async e=>{const t=e.target;
+    const id=t.dataset.e||t.dataset.x||t.dataset.o||t.dataset.z||t.dataset.rx||t.dataset.pc;if(!id)return;const c=r.cons.find(x=>x.id===id);
+    if(t.dataset.o)return printOrd(r,c);if(t.dataset.rx)return printRx(r,c);if(t.dataset.z)return certForm(r,c);if(t.dataset.pc)return printConsultation(r,c);
+    if(t.dataset.e)return editC(r,c);
+    if(!confirm('¿Borrar esta consulta? No se puede deshacer.'))return;status('Guardando...');
+    const{error}=await sb.from('consultas').delete().eq('id',id);if(error){status('Error al guardar','err');return alert(error.message)}
+    r.cons=r.cons.filter(x=>x.id!==id);scheduleAutoBackup();status('Consulta eliminada','ok');renderCons(r)};
+}
+const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Tratamiento / medicamento'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración'],['indicaciones','Indicaciones']]};
+const rowH=(kind,v)=>{v=v||{};return `<div class="rw" ${kind==='med'&&v.dosis?`data-legacy-dose="${esc(v.dosis)}"`:''}>${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button></div>`};
+function editC(r,c){
+  const nw=!c;c=c||{fecha:new Date().toISOString(),signos_vitales:{},diagnosticos:[],medicacion:[]};const v=c.signos_vitales||{};const exl=(c.examenes_solicitados||'').split('\n').map(z=>z.trim()).filter(Boolean);
+  const t=(k,l,n=2)=>`<div><label for="c_${k}">${l}</label><textarea id="c_${k}" rows="${n}">${esc(c[k])}</textarea></div>`;
+  const vi=(k,l,ty='number')=>`<div><label for="v_${k}">${l}</label><input id="v_${k}" type="${ty}" ${ty==='number'?'step="any" min="0"':''} value="${esc(v[k])}"><div class="vital-live" id="live_${k}" aria-live="polite"></div></div>`;
+  const hh=s=>`<h3 style="margin:16px 0 6px;font-size:15px">${s}</h3>`;
+  $('#ced').innerHTML=`<div class="card"><h3>${nw?'Nueva consulta':'Editar consulta'}</h3>
+  <div class="g" style="margin-top:8px"><div><label for="c_fecha">Fecha y hora</label><input id="c_fecha" type="datetime-local" value="${loc(c.fecha)}"></div><div><label for="c_motivo_consulta">Motivo de consulta</label><input id="c_motivo_consulta" value="${esc(c.motivo_consulta)}"></div></div>
+  <div style="margin-top:8px">${t('enfermedad_actual','Enfermedad actual',3)}</div>
+  ${hh('Signos vitales')}<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${vi('peso','Peso (kg)')}${vi('talla','Talla (cm)')}<div><label for="v_imc">IMC (automático)</label><input id="v_imc" readonly value="${esc(v.imc)}"><div class="vital-live" id="live_imc" aria-live="polite"></div><div class="bmi-guidance" id="bmi_guidance"></div></div>${vi('pa','Presión arterial','text')}${vi('fc','FC (lpm)')}${vi('fr','FR (rpm)')}${vi('spo2','SpO₂ (%)')}${vi('temperatura','Temp. (°C)')}</div>
+  <div style="margin-top:10px">${t('examen_fisico','Examen físico',3)}</div>
+  ${hh('Diagnósticos')}<div id="dxs">${(c.diagnosticos||[]).map(x=>rowH('dx',x)).join('')}</div><button class="s" id="adx">Agregar diagnóstico</button>
+  ${hh('Tratamiento')}<div id="meds">${(c.medicacion||[]).map(x=>rowH('med',x)).join('')}</div><button class="s" id="amd">Agregar medicamento</button>
+  <div style="margin-top:12px">${t('indicaciones','Indicaciones médicas',6)}</div>
+  ${hh('Exámenes y estudios solicitados (laboratorio, imagen u otros)')}<div id="exs">${exl.map(x=>rowH('ex',{x})).join('')}</div><button class="s" id="aex">Agregar examen o estudio</button>
+  <div style="margin-top:8px">${t('ordenes_observaciones','Indicaciones para los exámenes (opcional, se imprimen en la orden)')}</div>
+  <div class="g" style="margin-top:12px">${t('resultados','Resultados')}${t('evolucion','Evolución')}${t('observaciones','Observaciones')}</div>
+  <datalist id="dl_via">${VIAS.map(x=>`<option value="${x}">`).join('')}</datalist><datalist id="dl_frec">${FREC.map(x=>`<option value="${x}">`).join('')}</datalist>
+  <div class="row"><button id="sc">Guardar consulta</button><button class="s" id="cc">Cancelar</button></div></div>`;
+  const box=$('#ced');dirtyC=false;loadStudyCatalog().catch(()=>{});
+  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d)};updateLiveVitals(r.d);
+  box.onclick=e=>{const x=e.target;if(x.dataset.rm!==undefined){x.closest('.rw').remove();dirtyC=true}else if(x.id==='adx')$('#dxs').insertAdjacentHTML('beforeend',rowH('dx'));else if(x.id==='amd')$('#meds').insertAdjacentHTML('beforeend',rowH('med'));else if(x.id==='aex')$('#exs').insertAdjacentHTML('beforeend',rowH('ex'))};
+  $('#cc').onclick=()=>{hideSug();if(dirtyC&&!confirm('¿Descartar los cambios de la consulta?'))return;dirtyC=false;status('');box.innerHTML=''};
+  $('#sc').onclick=async()=>{
+    const saveButton=$('#sc');if(saveButton.disabled)return;
+    if(!$('#c_motivo_consulta').value.trim())return alert('Escribe el motivo de consulta.');
+    saveButton.disabled=true;hideSug();
+    try{
+    if(!await ensureCatalogChoices(box)||!saveButton.isConnected)return;
+    const rows=id=>[...$(id).querySelectorAll('.rw')].map(w=>{const o={};w.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim());if(id==='#meds'&&w.dataset.legacyDose)o.dosis=w.dataset.legacyDose;return o}).filter(o=>Object.values(o).some(Boolean));
+    const o={paciente_id:r.d.id,updated_by:dev,fecha:new Date($('#c_fecha').value||Date.now()).toISOString(),motivo_consulta:$('#c_motivo_consulta').value.trim(),signos_vitales:{},diagnosticos:rows('#dxs'),medicacion:rows('#meds')};
+    if(!o.motivo_consulta)return alert('Escribe el motivo de consulta.');
+    VK.forEach(k=>{const x=$('#v_'+k).value.trim();if(x)o.signos_vitales[k]=x});TF.forEach(k=>{if($('#c_'+k))o[k]=$('#c_'+k).value;else if(k==='tratamiento')o[k]=c.tratamiento||''});o.examenes_solicitados=rows('#exs').map(z=>z.x).join('\n');o.ordenes_observaciones=$('#c_ordenes_observaciones').value.trim();
+    status('Guardando...');
+    try{const row=await upsave('consultas',nw?null:c,o);r.cons=[row,...r.cons.filter(x=>x.id!==row.id)].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));renderCons(r);status('Guardado correctamente','ok')}
+    catch(e){status('Error al guardar','err');alert('No se pudo guardar: '+e.message)}
+    }finally{saveButton.disabled=false}};
+  box.scrollIntoView({behavior:'smooth'});$('#c_motivo_consulta').focus();
+}
+function printConsultation(r,c){
+  const d=r.d;
+  const patientExtra=[['Cédula / pasaporte',d.cedula],['Fecha de nacimiento',d.fecha_nacimiento?dmy(pd(d.fecha_nacimiento)):''],['Edad',d.fecha_nacimiento?edad(d.fecha_nacimiento):''],['Sexo',d.sexo],['Teléfono',d.telefono]].filter(x=>x[1]);
+  const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).join('\n');
+  const meds=(c.medicacion||[]).map(m=>[m.medicamento,m.dosis,m.via,m.frecuencia,m.duracion,m.indicaciones].filter(Boolean).join(' · ')).join('\n');
+  const fields=[['Fecha y hora',fmt(c.fecha)],['Motivo de consulta',c.motivo_consulta],['Enfermedad actual',c.enfermedad_actual],['Signos vitales',vit(c.signos_vitales,d)],['Examen físico',c.examen_fisico],['Diagnósticos',dx],['Tratamiento',meds],['Plan complementario',c.tratamiento],['Indicaciones',c.indicaciones],['Exámenes solicitados',c.examenes_solicitados],['Indicaciones del pedido',c.ordenes_observaciones],['Resultados',c.resultados],['Evolución',c.evolucion],['Observaciones',c.observaciones]];
+  const body=`<div class="doc-fields">${fields.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=='').map(([k,v])=>`<p><b>${esc(k)}:</b> ${k==='Signos vitales'?v.replace(/ · /g,' · '):docValue(v)}</p>`).join('')}</div>`;
+  return docPrint(`${docHeader('CONSULTA MÉDICA','Fecha de consulta','CM',c.fecha,c.id)}${docSection('1. DATOS DEL PACIENTE',docPatientFields(d,patientExtra.slice(2)))}${docSection('2. DETALLE DE LA CONSULTA',body)}${docSection('3. PROFESIONAL RESPONSABLE',docProfessionalFields())}<p class="doc-print-date">Impreso el ${esc(fmt(new Date().toISOString()))}</p>${sig()}`);
+}
+function printView(r){
+  const d=r.d,a=r.ant||{};
+  const idr=[['Cédula',d.cedula],['Nacimiento',d.fecha_nacimiento?d.fecha_nacimiento+' ('+edad(d.fecha_nacimiento)+')':''],['Sexo',d.sexo],['Teléfono',d.telefono],['Dirección',d.direccion],['Email',d.email],['Contacto de emergencia',[d.contacto_emergencia_nombre,d.contacto_emergencia_telefono].filter(Boolean).join(' · ')]].filter(x=>x[1]);
+  const an=AF.filter(([k])=>(a[k]||'').trim());
+  const cs=[...(r.cons||[])].sort((x,y)=>new Date(x.fecha)-new Date(y.fecha));
+  const head=docHeader('HISTORIA CLÍNICA','N.º de historia','HC',new Date(),d.id);
+  const consults=cs.map(c=>`<div class="card"><b>${esc(fmt(c.fecha))}</b>${consDL(c,r.d)}</div>`).join('')||'<p>Sin consultas.</p>';
+  const html=`${head}${docSection('1. DATOS DEL PACIENTE',docFields([['Nombres y apellidos',((d.nombres||'')+' '+(d.apellidos||'')).trim()],...idr]))}${docSection('2. ANTECEDENTES',`<div class="doc-fields">${an.map(([k,l])=>`<p><b>${esc(l)}:</b> ${docValue(a[k])}</p>`).join('')||'<p>Sin datos registrados.</p>'}</div>`)}${docSection('3. CONSULTAS (ORDEN CRONOLÓGICO)',consults)}${docSection('4. PROFESIONAL RESPONSABLE',docProfessionalFields())}<p class="doc-print-date">Impreso el ${esc(fmt(new Date().toISOString()))}</p>${sig()}`;
+  return docPrint(html);
+}
+/* ---- FASE 2b: órdenes médicas, certificado y firma ---- */
+let MED={catalogo_estudios:[]};
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const NU=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+const ND=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+const NC=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+function nw(n){
+  if(n<30)return NU[n];
+  if(n<100)return ND[Math.floor(n/10)]+(n%10?' y '+NU[n%10]:'');
+  if(n===100)return 'cien';
+  if(n<1000)return NC[Math.floor(n/100)]+(n%100?' '+nw(n%100):'');
+  if(n<2000)return 'mil'+(n%1000?' '+nw(n%1000):'');
+  if(n<1e6)return nw(Math.floor(n/1000))+' mil'+(n%1000?' '+nw(n%1000):'');
+  return String(n);
+}
+const diasW=n=>nw(n).replace(/veintiuno$/,'veintiún').replace(/uno$/,'un');
+const dmy=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const letras=d=>(d.getDate()===1?'primero':nw(d.getDate()))+' de '+MESES[d.getMonth()]+' de '+nw(d.getFullYear());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const hoyS=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const nomC=d=>((d.nombres||'')+' '+(d.apellidos||'')).trim().toUpperCase();
+const docValue=v=>esc(v===undefined||v===null?'':String(v)).replace(/\n/g,'<br>');
+function docFields(rows){return `<div class="doc-fields">${rows.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=='').map(([k,v])=>`<p><b>${esc(k)}:</b> ${docValue(v)}</p>`).join('')}</div>`}
+function docSection(title,body){return `<section class="doc-section"><h2 class="doc-section-title">${esc(title)}</h2>${body}</section>`}
+function docHeader(title,label,prefix,date,id,numberOverride){
+  const d=date instanceof Date?date:new Date(date||Date.now());
+  const key=id?String(id).replace(/[^a-z0-9]/gi,'').slice(0,8).toUpperCase():d.toISOString().replace(/\D/g,'').slice(0,14);
+  const number=numberOverride||prefix+'-'+key;
+  return `<h1>${esc(title)}</h1><div class="doc-meta"><div><span>${esc(label)}</span><strong>${esc(number)}</strong></div><div><span>Fecha de emisión</span><strong>${dmy(d)}</strong></div></div>`;
+}
+function docPatientFields(d,extra=[]){
+  const birth=d.fecha_nacimiento?dmy(pd(d.fecha_nacimiento)):'';
+  return docFields([['Nombres y apellidos',((d.nombres||'')+' '+(d.apellidos||'')).trim()],['Cédula / pasaporte',d.cedula],['Fecha de nacimiento',birth],['Edad',d.fecha_nacimiento?edad(d.fecha_nacimiento):''],...extra]);
+}
+function docProfessionalFields(){return `<div class="doc-fields doc-professional"><p><b>DR. ELIAN ARMANDO SERPA LUDEÑA</b></p><p>MÉDICO GENERAL - 1104149818</p><p>REGISTRO PROFESIONAL ACESS: 1038-2025-3051678</p><p>CONTACTO: 0991315176 – ELIAN.SERPA@HOTMAIL.COM</p></div>`}
+const sig=()=>`<div class="sig"><div class="doc-signature-line"></div><div class="doc-signature-label">Firma y sello del profesional</div><img class="doc-signature-logo" src="${esc(docLogo)}" alt="Logo del profesional"></div>`;
+let pdfMakeLoading=null;
+function loadPdfMake(){
+  if(window.pdfMake&&window.pdfMake.createPdf)return Promise.resolve(window.pdfMake);
+  if(pdfMakeLoading)return pdfMakeLoading;
+  pdfMakeLoading=(async()=>{for(const src of ['https://cdn.jsdelivr.net/npm/pdfmake@0.3.11/build/pdfmake.min.js','https://cdn.jsdelivr.net/npm/pdfmake@0.3.11/build/vfs_fonts.js'])await new Promise((resolve,reject)=>{const q=document.createElement('script');q.src=src;q.onload=resolve;q.onerror=()=>reject(new Error('No se pudo cargar el generador PDF. Revisa tu conexión.'));document.head.appendChild(q)});if(!window.pdfMake||!window.pdfMake.createPdf)throw new Error('El generador PDF no está disponible.');return window.pdfMake})().catch(e=>{pdfMakeLoading=null;throw e});
+  return pdfMakeLoading;
+}
+function pdfRuns(node,bold=false,color=null){const out=[];for(const n of node.childNodes){if(n.nodeType===3){if(n.nodeValue)out.push({text:n.nodeValue,bold,...(color?{color}:{})})}else if(n.nodeName==='BR')out.push({text:'\n',bold,...(color?{color}:{})});else if(n.nodeType===1)out.push(...pdfRuns(n,bold||n.matches('b,strong'),n.matches('.vital-alert')?'#c62828':color))}return out.filter(x=>x.text)}
+async function htmlPdfBlob(h){
+  const pdf=await loadPdfMake(),doc=new DOMParser().parseFromString(`<div class="doc">${h}</div>`,'text/html'),root=doc.querySelector('.doc'),content=[];
+  const textNodes=doc.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(textNodes.nextNode())textNodes.currentNode.nodeValue=textNodes.currentNode.nodeValue.toLocaleUpperCase('es-EC');
+  const title=root.querySelector('h1'),isCertificate=title?.textContent.trim()==='CERTIFICADO MÉDICO';if(title){content.push({text:title.textContent.trim(),style:'title'});content.push({canvas:[{type:'line',x1:0,y1:0,x2:155,y2:0,lineWidth:1,lineColor:'#b58b32'}],alignment:'center',margin:[0,0,0,isCertificate?4:8]})}
+  const meta=root.querySelector('.doc-meta');if(meta){const cells=[...meta.querySelectorAll(':scope>div')].map(x=>[{text:x.querySelector('span')?.textContent||'',style:'metaLabel'},{text:x.querySelector('strong')?.textContent||'',style:'metaValue'}]);content.push({table:{widths:['*','*'],body:[cells.map(x=>({stack:x,fillColor:'#eaf1f2',margin:[isCertificate?4:6,8,isCertificate?4:6,8]}))]},layout:{hLineWidth:()=>0,vLineWidth:()=>0},margin:[0,0,0,isCertificate?4:8]})}
+  const walk=(node)=>{if(node.nodeType!==1)return; if(node.matches('.sig')){const sigLine=isCertificate?50:70,logoTop=isCertificate?16:60,signature=[{canvas:[{type:'line',x1:0,y1:sigLine,x2:185,y2:sigLine,lineWidth:.7}],alignment:'right',margin:[0,0,0,4]},{text:node.querySelector('.doc-signature-label')?.textContent||'Firma y sello del profesional',style:'sigLabel',alignment:'right'}];const im=node.querySelector('img');if(im)signature.push({image:'logo',fit:isCertificate?[140,44]:[165,54],alignment:'right',margin:[logoTop,0,0,0]});if(isCertificate)content.push({stack:signature,alignment:'right',unbreakable:true,margin:[8,0,0,0]});else{content.push({canvas:[{type:'line',x1:0,y1:70,x2:185,y2:70,lineWidth:.7}],alignment:'right',margin:[20,0,0,4]});content.push(signature[1]);if(im)content.push({image:'logo',fit:[165,54],alignment:'right',margin:[60,0,0,0]})}return}
+    if(node.matches('.doc-section')){const hd=node.querySelector(':scope>.doc-section-title');if(hd)content.push({text:hd.textContent.trim(),style:'section'});for(const c of node.children)if(c!==hd)walk(c);return}
+    if(node.matches('.doc-meta,.doc-section-title'))return;
+    if(node.matches('.doc-fields')){for(const p of node.querySelectorAll(':scope>p'))content.push({text:pdfRuns(p),style:'bodyText',margin:[0,0,0,isCertificate?2:3]});return}
+    if(node.matches('.doc-study')){const h3=node.querySelector('h3');if(h3)content.push({table:{widths:['*'],body:[[{text:h3.textContent.trim(),style:'study'}]]},layout:{hLineWidth:()=>0,vLineWidth:()=>0,fillColor:()=> '#f5f7f7'},margin:[0,0,0,5]});const lis=[...node.querySelectorAll('li')];if(lis.length)content.push({ol:lis.map(x=>x.textContent.trim()),style:'bodyText'});return}
+    if(node.matches('.doc-medication')){for(const c of node.children){if(c.matches('b'))content.push({text:c.textContent.trim(),style:'study',margin:[0,4,0,2]});else walk(c)}return}
+    if(node.matches('p')){const runs=pdfRuns(node);if(runs.length)content.push({text:runs,style:'bodyText',margin:[0,0,0,5]});return}
+    if(node.matches('h3')){content.push({text:node.textContent.trim(),style:'study',margin:[0,3,0,3]});return}
+    if(node.matches('b,strong')){content.push({text:node.textContent.trim(),bold:true,style:'bodyText'});return}
+    if(node.matches('dl')){for(const dt of node.querySelectorAll(':scope>dt')){const dd=dt.nextElementSibling;if(dd)content.push({text:[{text:dt.textContent.trim()+': ',bold:true},...pdfRuns(dd)],style:'bodyText',margin:[0,0,0,3]})}return}
+    if(node.matches('li')){content.push({text:node.textContent.trim(),style:'bodyText',margin:[8,0,0,3]});return}
+    for(const c of node.children)walk(c);
+  };
+  for(const c of root.children)walk(c);
+  const logo=await logoAsDataUrl();
+  const def={pageSize:'A4',pageMargins:isCertificate?[56.7,42.5,56.7,42.5]:[85,70.9,85,70.9],content,defaultStyle:{font:'Roboto',fontSize:isCertificate?9:10,color:'#232b30',lineHeight:isCertificate?1.14:1.25},styles:{title:{fontSize:isCertificate?14:16,bold:true,alignment:'center',color:'#111111',characterSpacing:.35,margin:[0,0,0,isCertificate?3:5]},metaLabel:{fontSize:7,bold:true,color:'#155765'},metaValue:{fontSize:isCertificate?9:10,bold:true,color:'#232b30',margin:[0,2,0,0]},section:{fontSize:isCertificate?9.5:10,bold:true,color:'#155765',margin:[0,isCertificate?5:9,0,isCertificate?2:4]},bodyText:{fontSize:isCertificate?9:10,lineHeight:isCertificate?1.14:1.25},study:{fontSize:11,bold:true,color:'#155765'},sigLabel:{fontSize:8,bold:true}},images:logo?{logo}:undefined};
+  return pdf.createPdf(def).getBlob();
+}
+async function logoAsDataUrl(){if(/^data:image\//i.test(docLogo))return docLogo;const b=await fetch(docLogo).then(r=>{if(!r.ok)throw new Error('Logo no disponible');return r.blob()});return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=()=>reject(new Error('No se pudo leer el logo'));f.readAsDataURL(b)})}
+async function docPrint(h){
+  const dlg=$('#dpdf'),frame=$('#pdfFrame');
+  try{
+    const blob=await htmlPdfBlob(h),url=URL.createObjectURL(blob);
+    if(frame.dataset.pdfUrl)URL.revokeObjectURL(frame.dataset.pdfUrl);
+    frame.dataset.pdfUrl=url;frame.src=url;
+    if(!dlg.open)dlg.showModal();
+  }catch(e){alert('No se pudo generar la previsualización: '+e.message)}
+}
+$('#pdfPrint').onclick=()=>{try{$('#pdfFrame').contentWindow.print()}catch(e){alert('No se pudo abrir la impresión: '+e.message)}};
+$('#pdfClose').onclick=()=>$('#dpdf').close();
+$('#dpdf').addEventListener('close',()=>{const f=$('#pdfFrame');f.removeAttribute('src');if(f.dataset.pdfUrl){URL.revokeObjectURL(f.dataset.pdfUrl);delete f.dataset.pdfUrl}});
+function historyHtml(r){
+  const d=r.d,a=r.ant||{},idr=[['Cédula',d.cedula],['Nacimiento',d.fecha_nacimiento?d.fecha_nacimiento+' ('+edad(d.fecha_nacimiento)+')':''],['Sexo',d.sexo],['Teléfono',d.telefono],['Dirección',d.direccion],['Email',d.email],['Contacto de emergencia',[d.contacto_emergencia_nombre,d.contacto_emergencia_telefono].filter(Boolean).join(' · ')]].filter(x=>x[1]);
+  const an=AF.filter(([k])=>(a[k]||'').trim()),cs=[...(r.cons||[])].sort((x,y)=>new Date(x.fecha)-new Date(y.fecha));
+  const consults=cs.map(c=>`<div class="card"><b>${esc(fmt(c.fecha))}</b>${consDL(c,r.d)}</div>`).join('')||'<p>Sin consultas.</p>';
+  const head=docHeader('HISTORIA CLÍNICA','N.º de historia','HC',new Date(),d.id);
+  return `${head}${docSection('1. DATOS DEL PACIENTE',docFields([['Nombres y apellidos',((d.nombres||'')+' '+(d.apellidos||'')).trim()],...idr]))}${docSection('2. ANTECEDENTES',`<div class="doc-fields">${an.map(([k,l])=>`<p><b>${esc(l)}:</b> ${docValue(a[k])}</p>`).join('')||'<p>Sin datos registrados.</p>'}</div>`)}${docSection('3. CONSULTAS (ORDEN CRONOLÓGICO)',consults)}${docSection('4. PROFESIONAL RESPONSABLE',docProfessionalFields())}${sig()}`;
+}
+function emailOptions(r){
+  const out=[{kind:'hc',label:'HISTORIA CLÍNICA · '+dmy(new Date())}];for(const c of r.cons||[]){
+    if((c.examenes_solicitados||'').trim())out.push({kind:'ord',c,label:orderTitle(c)+' · '+dmy(new Date(c.fecha))});
+    if((c.medicacion||[]).some(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones)||(c.tratamiento||'').trim()||(c.indicaciones||'').trim())out.push({kind:'rx',c,label:'RECETA MÉDICA · '+dmy(new Date(c.fecha))});
+  }return out;
+}
+async function openMailChooser(r){
+  const items=emailOptions(r),dl=$('#dmail');
+  if(!items.length)return alert('Este paciente aún no tiene órdenes ni recetas para enviar.');
+  dl.innerHTML=`<h3>Enviar documento digital</h3><p style="color:var(--mu)">Selecciona la historia clínica, el pedido o la receta y revisa el mensaje antes de abrir el correo o WhatsApp del paciente.</p><label for="mail_doc">Documento o requerimiento</label><select id="mail_doc">${items.map((x,i)=>`<option value="${i}">${esc(x.label)}</option>`).join('')}</select><div class="row"><button id="mail_next">Continuar</button><button class="s" id="mail_cancel">Cancelar</button></div>`;
+  $('#mail_cancel').onclick=()=>dl.close();
+  $('#mail_next').onclick=()=>{
+    const item=items[Number($('#mail_doc').value)],details=emailMessage(r,item);
+    dl.innerHTML=`<h3>Previsualizar mensaje</h3><p style="color:var(--mu)">Revisa y edita el mensaje. Puedes abrir el correo o el chat de WhatsApp del número registrado. Adjunta el PDF manualmente si corresponde.</p><label for="mail_to">Para</label><input id="mail_to" type="email" value="${esc(r.d.email||'')}" placeholder="Correo del paciente"><label for="mail_subject" style="margin-top:8px">Asunto</label><input id="mail_subject" value="${esc(details.subject)}"><label for="mail_body" style="margin-top:8px">Mensaje editable</label><textarea id="mail_body" rows="10">${esc(details.body)}</textarea><div class="row"><button id="mail_open">Abrir en mi correo</button><button class="s" id="mail_whatsapp">Enviar por WhatsApp</button><button class="s" id="mail_back">Volver</button><button class="s" id="mail_close">Cerrar</button></div>`;
+    $('#mail_back').onclick=()=>openMailChooser(r);$('#mail_close').onclick=()=>dl.close();
+    $('#mail_open').onclick=()=>{const to=$('#mail_to').value.trim(),subject=$('#mail_subject').value,body=$('#mail_body').value;location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`};
+    $('#mail_whatsapp').onclick=()=>{const phone=whatsappNumber(r.d.telefono);if(!phone)return alert('Este paciente no tiene un número de teléfono válido registrado.');const body=$('#mail_body').value.trim();window.open(`https://wa.me/${phone}?text=${encodeURIComponent(body)}`,'_blank','noopener')};
+  };
+  dl.showModal();
+}
+function whatsappNumber(raw){
+  let n=String(raw||'').replace(/\D/g,'');if(!n)return '';
+  if(n.startsWith('00'))n=n.slice(2);
+  if(n.startsWith('593'))return n.length>=11&&n.length<=13?n:'';
+  if(n.length===10&&n.startsWith('0'))return '593'+n.slice(1);
+  if(n.length===9)return '593'+n;
+  if(n.length>=11&&n.length<=15)return n;
+  return '';
+}
+function emailMessage(r,item){
+  const name=nomC(r.d),date=item.c?dmy(new Date(item.c.fecha)):dmy(new Date());
+  const subject=item.kind==='ord'?orderTitle(item.c)+' - '+name:item.kind==='rx'?'RECETA MÉDICA - '+name:'HISTORIA CLÍNICA - '+name;
+  const label=item.kind==='ord'?'EL PEDIDO DE ESTUDIOS':item.kind==='rx'?'LA RECETA MÉDICA':'LA DOCUMENTACIÓN SOLICITADA';
+  return{subject,body:`ESTIMADO/A PACIENTE${r.d.nombres?' '+r.d.nombres.toLocaleUpperCase('es-EC'):''}:\n\nPOR ESTE MEDIO LE COMPARTO ${label}, EMITIDO EL ${date}. ADJUNTARÉ EL DOCUMENTO PDF A ESTE MENSAJE.\n\nQUEDO ATENTO/A A CUALQUIER CONSULTA.\n\nATENTAMENTE,\nDR. ELIAN ARMANDO SERPA LUDEÑA\nMÉDICO GENERAL - 1104149818\nREGISTRO PROFESIONAL ACESS: 1038-2025-3051678\nCONTACTO: 0991315176 – ELIAN.SERPA@HOTMAIL.COM`};
+}
+
+const EXL=['Biometría hemática','Glucosa en ayunas','Química sanguínea','Perfil lipídico','Hemoglobina glicosilada (HbA1c)','Creatinina y urea','Ácido úrico','Perfil hepático (TGO, TGP, bilirrubinas)','TSH y T4 libre','Examen de orina (EMO)','Coproparasitario','Proteína C reactiva','Rx de tórax PA y lateral','Ecografía abdominal','Ecografía pélvica','Ecografía de tiroides','Mamografía bilateral','Resonancia magnética','Tomografía computarizada','Electrocardiograma'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+function recipeHtml(r,c){
+  const d=r.d,meds=(c.medicacion||[]).filter(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones);
+  const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).filter(Boolean).join('; ');
+  const items=meds.map((m,i)=>`<div class="doc-medication"><b>${i+1}. ${esc(m.medicamento||'Medicamento')}</b>${docFields([['Dosis',m.dosis],['Vía',m.via],['Frecuencia',m.frecuencia],['Duración',m.duracion],['Indicaciones',m.indicaciones]])}</div>`).join('');
+  return docHeader('RECETA MÉDICA','N.º de receta','REC',new Date(c.fecha),c.id)
+    +docSection('1. DATOS DEL PACIENTE',docPatientFields(d))
+    +docSection('2. PRESCRIPCIÓN',items||'<p>Tratamiento indicado en la consulta.</p>')
+    +((c.tratamiento||c.indicaciones||'').trim()?docSection('3. TRATAMIENTO INDICADO',docFields([['Tratamiento',c.tratamiento],['Indicaciones',c.indicaciones]])):'')
+    +(dx?docSection((c.tratamiento||'').trim()?'4. DIAGNÓSTICO CLÍNICO':'3. DIAGNÓSTICO CLÍNICO',docFields([['Diagnóstico / CIE-10',dx]])):'')
+    +docSection((dx?(c.tratamiento||'').trim()?'5':'4':(c.tratamiento||'').trim()?'4':'3')+'. PROFESIONAL QUE EMITE',docProfessionalFields())+sig();
+}
+function printRx(r,c){if(!(c.medicacion||[]).length&&!(c.tratamiento||'').trim()&&!(c.indicaciones||'').trim())return;return docPrint(recipeHtml(r,c))}
+function orderTitle(c){
+  const ex=(c.examenes_solicitados||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const imaging=/\b(rx|radiograf|ecograf|ultrason|mamograf|resonancia|tomograf|imagen|electrocardio)\b/i.test(ex.join(' '));
+  const lab=/\b(biometr|hemograma|glucosa|qu[ií]mica|perfil|hemoglobina|creatinina|urea|orina|copro|urocultivo|laboratorio)\b/i.test(ex.join(' '));
+  return imaging&&lab?'ORDEN DE ESTUDIOS':imaging?'ORDEN DE ESTUDIO DE IMAGEN':lab?'ORDEN DE LABORATORIO':'ORDEN MÉDICA';
+}
+function orderHtml(r,c){
+  const d=r.d,ex=(c.examenes_solicitados||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const study=ex.length===1?`<div class="doc-study"><h3>${esc(ex[0])}</h3></div>`:`<div class="doc-study"><ol>${ex.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
+  const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).filter(Boolean).join('; ');
+  const clinical=docFields([['Motivo de consulta',c.motivo_consulta],['Diagnóstico clínico / CIE-10',dx],['Indicaciones para el centro',c.ordenes_observaciones]]);
+  return docHeader(orderTitle(c),'N.º de orden','ORD',new Date(c.fecha),c.id)
+    +docSection('1. DATOS DEL PACIENTE',docPatientFields(d,[['Sexo',d.sexo]]))
+    +docSection('2. ESTUDIO SOLICITADO',study)
+    +(clinical.includes('<p>')?docSection('3. INFORMACIÓN CLÍNICA',clinical):'')
+    +docSection(clinical.includes('<p>')?'4. PROFESIONAL SOLICITANTE':'3. PROFESIONAL SOLICITANTE',docProfessionalFields())+sig();
+}
+function printOrd(r,c){return docPrint(orderHtml(r,c))}
+const CERT_NUMBER_KEY='hc_numeros_certificado';
+const CERT_NUMBERS=(()=>{try{return new Set(JSON.parse(localStorage.getItem(CERT_NUMBER_KEY)||'[]'))}catch(e){return new Set()}})();
+function randomCertNumber(){let n;do{const a=new Uint32Array(2);crypto.getRandomValues(a);const raw=(BigInt(a[0])<<32n)|BigInt(a[1]);n=String((raw%9999999999n)+1n).padStart(10,'0')}while(CERT_NUMBERS.has(n));CERT_NUMBERS.add(n);localStorage.setItem(CERT_NUMBER_KEY,JSON.stringify([...CERT_NUMBERS]));return n}
+function certHtml(d,z){
+  const af=[['Tipo de afiliación',d.afiliacion_tipo],['Número de afiliación',d.afiliacion_numero],['Profesión',d.afiliacion_empresa],['Observaciones de afiliación',d.afiliacion_observaciones]].filter(x=>x[1]);
+  let rep='<b>NO requiere reposo médico.</b>';
+  if(z.reposo){const a=pd(z.desde),b=pd(z.hasta),days=Number(z.dias)||0;rep=`<b>SÍ requiere reposo médico</b> por <b>${esc(days)} (${esc(diasW(days))}) ${days===1?'día':'días'}</b>, desde el <b>${dmy(a)}</b> (${letras(a)}) hasta el <b>${dmy(b)}</b> (${letras(b)}).`}
+  const dx=(z.cie10?z.cie10+' - ':'')+(z.diagnostico||'');
+  const justification=z.reposo&&(z.justificacion_reposo||'').trim()?docFields([['Justificación del reposo',z.justificacion_reposo]]):'';
+  const certification=`<p>Certifico que la persona identificada fue evaluada médicamente y presenta el diagnóstico señalado, de acuerdo con la información registrada en la consulta.</p>${justification}<p>${rep}</p>`;
+  return docHeader('CERTIFICADO MÉDICO','N.º de certificado','',new Date(z.fecha),null,z.numero||'0000000001')
+    +docSection('1. DATOS DEL PACIENTE',docPatientFields(d,af))
+    +docSection('2. ATENCIÓN Y EVALUACIÓN MÉDICA',docFields([['Ciudad',z.ciudad],['Motivo de consulta',z.motivo_consulta],['Diagnóstico clínico / CIE-10',dx]]))
+    +docSection('3. CERTIFICACIÓN / REPOSO (EN CASO DE REQUERIR)',certification)
+    +docSection('4. DATOS DEL PROFESIONAL QUE EMITE',docProfessionalFields())+sig();
+}
+function certForm(r,c0){
+  const d=r.d,cs=r.cons||[],dl=$('#dcert');let cc=c0||cs[0]||null,dg=[];
+  dl.innerHTML=`<h3>Certificado médico</h3><p style="color:var(--mu);margin:4px 0 10px">${esc(nomC(d))}</p><p class="warn">El certificado se generará para previsualizarlo e imprimirlo. No quedará guardado para reimpresión.</p>
+  ${cs.length?`<div><label for="z_con">Consulta a la que se asocia</label><select id="z_con">${cs.map(c=>`<option value="${c.id}" ${cc&&c.id===cc.id?'selected':''}>${esc(fmt(c.fecha))} · ${esc(c.motivo_consulta||'')}</option>`).join('')}</select></div>`:'<div class="warn">Este paciente no tiene consultas. El certificado se generará sin guardarse para reimpresión.</div>'}
+  <div id="z_sw"></div>
+  <div class="g" style="grid-template-columns:110px 1fr;margin-top:8px"><div><label for="z_cie">CIE-10</label><input id="z_cie"></div><div><label for="z_dx">Diagnóstico</label><input id="z_dx"></div></div>
+  <div class="g" style="margin-top:8px"><div><label for="z_rep">Reposo médico</label><select id="z_rep"><option value="no">No requiere reposo</option><option value="si">Sí requiere reposo</option></select></div><div><label for="z_ciu">Ciudad (opcional)</label><input id="z_ciu" value="${esc(localStorage.getItem('hc_ciudad')||'')}"></div></div>
+  <div id="z_box" class="g" style="margin-top:8px;display:none"><div><label for="z_dias">Días de reposo</label><input id="z_dias" type="number" min="1" max="365" value="1"></div><div><label for="z_des">Desde</label><input id="z_des" type="date" value="${hoyS()}"></div></div>
+  <div id="z_justificacion_box" style="margin-top:8px;display:none"><label for="z_justificacion">Causa o motivo justificante del reposo</label><textarea id="z_justificacion" rows="4" placeholder="DESCRIBE LA JUSTIFICACIÓN CLÍNICA DEL REPOSO"></textarea></div>
+  <p id="z_pv" style="margin:8px 0 0;color:var(--ac)"></p>
+  <div class="row"><button id="z_go">Generar certificado (PDF)</button><button class="s" id="z_no">Cancelar</button></div>`;
+  const fillDx=()=>{dg=cc?(cc.diagnosticos||[]).filter(x=>x.cie10||x.descripcion):[];
+    $('#z_sw').innerHTML=dg.length>1?`<div style="margin-top:8px"><label for="z_sel">Diagnóstico de la consulta</label><select id="z_sel">${dg.map((x,i)=>`<option value="${i}">${esc((x.cie10?x.cie10+' - ':'')+(x.descripcion||''))}</option>`).join('')}</select></div>`:'';
+    const x=dg[0]||{};$('#z_cie').value=x.cie10||'';$('#z_dx').value=x.descripcion||''};
+  fillDx();
+  const calc=()=>{const si=$('#z_rep').value==='si';$('#z_box').style.display=si?'grid':'none';$('#z_justificacion_box').style.display=si?'block':'none';
+    if(!si){$('#z_pv').textContent='';return null}
+    const n=parseInt($('#z_dias').value),s=$('#z_des').value;if(!(n>=1)||!s){$('#z_pv').textContent='Indica los días y la fecha de inicio.';return null}
+    const a=pd(s),b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+n-1);
+    $('#z_pv').textContent=`${n} (${diasW(n)}) ${n===1?'día':'días'}: del ${dmy(a)} al ${dmy(b)}`;return{n,a,b}};
+  dl.oninput=e=>{const id=e.target.id;
+    if(id==='z_con'){cc=cs.find(x=>x.id===e.target.value)||null;fillDx()}
+    else if(id==='z_sel'){const x=dg[+e.target.value]||{};$('#z_cie').value=x.cie10||'';$('#z_dx').value=x.descripcion||''}
+    calc()};
+  $('#z_no').onclick=()=>dl.close();
+  $('#z_go').onclick=async()=>{
+    const cie=$('#z_cie').value.trim(),dx=$('#z_dx').value.trim();if(!cie&&!dx)return alert('Indica el diagnóstico.');
+    const si=$('#z_rep').value==='si',p=calc();if(si&&!p)return alert('Indica los días de reposo y la fecha de inicio.');
+    const ciu=$('#z_ciu').value.trim();localStorage.setItem('hc_ciudad',ciu);
+    const z={fecha:new Date().toISOString(),numero:randomCertNumber(),ciudad:ciu,cie10:cie,diagnostico:dx,motivo_consulta:cc?.motivo_consulta||'',reposo:si,justificacion_reposo:si?$('#z_justificacion').value.trim():''};
+    if(si)Object.assign(z,{dias:p.n,desde:iso(p.a),hasta:iso(p.b)});
+    dl.close();
+    status('Certificado listo para previsualizar. No se guardará para reimpresión.','ok');
+    docPrint(certHtml(d,z));
+  };
+  dl.showModal();
+}
+/* ---- Buscadores y registro inteligente de catálogos ---- */
+const VIAS=['Oral','Intravenosa','Intramuscular','Subcutánea','Tópica','Inhalatoria','Oftálmica','Ótica','Nasal','Rectal','Sublingual','Vaginal'];
+const FREC=['Cada 4 horas','Cada 6 horas','Cada 8 horas','Cada 12 horas','Cada 24 horas','Una vez al día','Dos veces al día','Tres veces al día','Dosis única','Solo si hay dolor','Solo si hay fiebre'];
+const sg={t:null,el:null,items:[],kind:null,seq:0};
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const catalogKey=s=>norm(s).trim().replace(/\s+/g,' ');
+const catalogQuery=s=>String(s??'').trim().replace(/[%,_*()\\"]/g,' ').replace(/\s+/g,' ').trim();
+const medLabel=x=>[x.nombre,x.presentacion].filter(Boolean).join(' ').trim();
+const studyType=name=>/\b(rx|radiograf\w*|ecograf\w*|ultrason\w*|mamograf\w*|resonancia|tomograf\w*|imagen|electrocardio\w*|espirometr\w*|endoscop\w*)\b/i.test(norm(name))?'Pruebas especiales':'Laboratorio';
+const studyKind=x=>x.tipo==='Laboratorio'||x.tipo==='Pruebas especiales'?x.tipo:x.tipo==='IMAGEN'?'Pruebas especiales':x.tipo==='LABORATORIO'?'Laboratorio':studyType(x.nombre);
+let studyRows=[],studyLoaded=false,studyLoading=null,studyGeneration=0;
+function resetStudyCatalog(){studyGeneration++;studyRows=[];studyLoaded=false;studyLoading=null;}
+async function loadStudyCatalog(force=false){
+  if(studyLoaded&&!force)return studyRows;
+  if(studyLoading)return studyLoading;
+  const generation=studyGeneration;
+  const task=(async()=>{
+    const all=[];
+    for(let start=0;;start+=500){
+      const{data,error}=await sb.from('catalogo_examenes').select('id,owner,tipo,categoria,nombre,sinonimos').order('nombre').order('id').range(start,start+499);
+      if(error)throw error;
+      all.push(...(data||[]));if((data||[]).length<500)break;
+    }
+    if(generation!==studyGeneration)throw new Error('La sesión cambió. Vuelve a intentar.');
+    studyRows=all;studyLoaded=true;return studyRows;
+  })();
+  studyLoading=task;
+  try{return await task}finally{if(studyLoading===task)studyLoading=null}
+}
+function studyCatalog(){
+  const base=(EXL||[]).map(nombre=>({nombre,tipo:studyType(nombre),categoria:'General'}));
+  const own=(Array.isArray(MED.catalogo_estudios)?MED.catalogo_estudios:[]).map(x=>({...x,tipo:studyKind(x),custom:true,categoria:x.categoria||'Personalizado anterior'}));
+  const db=studyRows.map(x=>({...x,custom:!!x.owner}));
+  const all=[...db,...own,...base],seen=new Set();
+  return all.filter(x=>{const k=catalogKey(x.nombre);if(!k||seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+}
+function studySearch(q){const words=catalogKey(q).split(' ').filter(Boolean);return studyCatalog().filter(x=>words.every(w=>catalogKey([x.nombre,x.sinonimos,x.categoria].filter(Boolean).join(' ')).includes(w)))}
+function knownCatalogItem(k,rows,value){
+  const key=catalogKey(value);
+  if(k==='med')return rows.some(x=>[x.nombre,medLabel(x)].some(y=>catalogKey(y)===key));
+  return rows.some(x=>[x.nombre,...String(x.sinonimos||'').split(/[;,|]/)].some(y=>catalogKey(y)===key));
+}
+async function catalogCandidates(k,value,limit=8){
+  const q=catalogQuery(value),qb=norm(q).split(' ').join('%');
+  if(k==='ex'){await loadStudyCatalog();return studySearch(q).slice(0,limit)}
+  if(!q)return [];
+  let res;
+  if(k==='cie')res=await sb.from('cie10').select('codigo,descripcion').or(`codigo.ilike.${q}%,busqueda.ilike.%${qb}%`).order('codigo').limit(limit);
+  else res=await sb.from('medicamentos').select('nombre,principio_activo,presentacion').ilike('busqueda','%'+qb+'%').order('nombre').limit(limit);
+  if(res.error)throw res.error;return res.data||[];
+}
+async function registerCatalog(k,fields){
+  const nombre=String(fields.nombre||'').trim();
+  if(nombre.length<2)throw new Error('Escribe un nombre válido.');
+  const args=k==='med'
+    ?{p_nombre:nombre,p_principio_activo:String(fields.principio||'').trim(),p_presentacion:String(fields.presentacion||'').trim()}
+    :{p_nombre:nombre,p_tipo:fields.tipo,p_categoria:'Personalizado',p_sinonimos:''};
+  if(k==='med'&&(args.p_principio_activo.length<2||args.p_presentacion.length<2))throw new Error('Completa el principio activo, concentración y presentación confirmados.');
+  const{data,error}=await sb.rpc(k==='med'?'registrar_medicamento_catalogo':'registrar_examen_catalogo',args);
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  if(!row||!row.nombre)throw new Error('No se recibió confirmación del catálogo.');
+  if(k==='ex'){
+    studyRows=[...studyRows.filter(x=>x.id!==row.id),row];
+    // Si el catálogo aún no se había cargado, la próxima búsqueda lo consultará completo.
+  }
+  return row;
+}
+function catalogDecision(el,k,unverified=false){
+  const dl=$('#dnewcat'),value=el.value.trim();
+  if(!value||dl.open)return Promise.resolve('edit');
+  const med=k==='med',title=med?'Medicamento':'Examen o estudio';
+  dl.innerHTML=`<h3 id="newcat_title">${title}${unverified?' por verificar':' no registrado'}</h3>
+    <p class="hint">${unverified?'No se pudo verificar el catálogo en este momento.':`No encontramos una coincidencia exacta para <b>${esc(value)}</b>.`} Puedes registrarlo para futuras consultas o utilizarlo solo en esta consulta.</p>
+    <div class="field"><label for="newcat_name">${med?'Nombre comercial o genérico (sin concentración)':'Nombre del examen o estudio'}</label><input id="newcat_name" maxlength="${med?150:180}" value="${esc(value)}" autocomplete="off"></div>
+    ${med?`<div class="field"><label for="newcat_active">Principio activo confirmado</label><input id="newcat_active" maxlength="200" autocomplete="off"></div><div class="field"><label for="newcat_presentation">Concentración y presentación confirmadas</label><input id="newcat_presentation" maxlength="250" autocomplete="off" placeholder="Ej.: 500 mg, comprimidos"></div>`:`<div class="field"><label for="newcat_type">Tipo de estudio</label><select id="newcat_type"><option value="">Selecciona una categoría</option><option value="Laboratorio">Laboratorio</option><option value="Pruebas especiales">Pruebas especiales (imagen, cardiología, etc.)</option></select></div>`}
+    <p class="hint">Guarda únicamente datos del catálogo. No incluyas nombres de pacientes, indicaciones ni información clínica personal.</p>
+    <p id="newcat_msg" role="alert" style="color:var(--er);margin:8px 0"></p>
+    <div class="row"><button id="newcat_save" type="button">Añadir al catálogo</button><button id="newcat_once" type="button" class="s">Solo esta consulta</button><button id="newcat_edit" type="button" class="s">Volver a editar</button></div>`;
+  return new Promise(resolve=>{
+    let busy=false,finished=false;
+    const finish=(decision,row)=>{
+      if(finished)return;finished=true;
+      dl.oncancel=null;dl.onclose=null;dl.close();
+      if(el.isConnected&&(decision==='saved'||decision==='once')){
+        if(row)el.value=k==='med'?medLabel(row):row.nombre;
+        el.dataset.catalogDecision=catalogKey(el.value);
+        dirtyC=true;status(decision==='saved'?'Añadido al catálogo · consulta sin guardar':'Solo esta consulta · cambios sin guardar');
+      }
+      resolve(decision);
+    };
+    dl.oncancel=e=>{e.preventDefault();if(!busy)finish('edit')};
+    dl.onclose=()=>{if(!finished&&!dl.open){finished=true;resolve('edit')}};
+    $('#newcat_once').onclick=()=>finish('once');
+    $('#newcat_edit').onclick=()=>finish('edit');
+    $('#newcat_save').onclick=async()=>{
+      if(busy)return;
+      const fields={nombre:$('#newcat_name').value,principio:$('#newcat_active')?.value,presentacion:$('#newcat_presentation')?.value,tipo:$('#newcat_type')?.value};
+      if(!med&&!fields.tipo){$('#newcat_msg').textContent='Selecciona laboratorio o pruebas especiales.';return}
+      const buttons=[...dl.querySelectorAll('button')];busy=true;buttons.forEach(b=>b.disabled=true);$('#newcat_msg').textContent='';
+      try{
+        const row=await registerCatalog(k,fields);
+        finish('saved',row);
+      }catch(e){$('#newcat_msg').textContent='No se pudo registrar: '+(e.message||'error de conexión')+' Puedes corregir los datos o usarlo solo en esta consulta.'}
+      finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+    };
+    dl.showModal();
+  });
+}
+async function ensureCatalogChoices(box){
+  for(const el of box.querySelectorAll('input[data-sg="med"],input[data-sg="ex"]')){
+    if(!box.isConnected||!el.isConnected)return false;
+    const val=el.value.trim(),key=catalogKey(val);
+    if(!key||key===catalogKey(el.dataset.original)||key===el.dataset.catalogDecision)continue;
+    const k=el.dataset.sg;let known=false,unverified=false;
+    try{
+      // Los exámenes están paginados en memoria; medicamentos se verifican contra la búsqueda de Supabase.
+      const candidates=await catalogCandidates(k,val,k==='ex'?10000:1000);
+      known=knownCatalogItem(k,candidates,val);
+    }catch(e){unverified=true}
+    if(!el.isConnected||catalogKey(el.value)!==key)return false;
+    if(known){el.dataset.catalogDecision=key;continue}
+    if(await catalogDecision(el,k,unverified)==='edit'){el.focus();return false}
+  }
+  return true;
+}
+function hideSug(){clearTimeout(sg.t);sg.seq++;const b=$('#sug');if(b)b.style.display='none';sg.items=[]}
+function sugInput(e){
+  const el=e.target,k=el.dataset.sg;if(!k)return;
+  hideSug();const q=el.value.trim();if(k==='med'||k==='ex')delete el.dataset.catalogDecision;
+  if(q.length<2)return;
+  const sequence=sg.seq;
+  sg.t=setTimeout(()=>runSug(el,k,q,sequence),230);
+}
+async function runSug(el,k,q,sequence){
+  let rows;
+  try{rows=await catalogCandidates(k,q,12)}catch(e){rows=null}
+  if(sequence!==sg.seq||document.activeElement!==el||el.value.trim()!==q||!el.isConnected)return;
+  showSug(el,rows,k);
+}
+function showSug(el,rows,k){
+  let b=$('#sug');
+  if(!b){
+    b=document.createElement('div');b.id='sug';
+    b.onmousedown=e=>e.preventDefault();
+    b.onclick=async e=>{
+      const d=e.target.closest('[data-i]');if(d){pickSug(+d.dataset.i);return}
+      if(e.target.closest('[data-new]')){
+        const target=sg.el,kind=sg.kind,unverified=e.target.closest('[data-new]').dataset.unverified==='1';
+        hideSug();if(target?.isConnected){await catalogDecision(target,kind,unverified);if(target.isConnected)target.focus()}
+      }
+    };
+    document.body.appendChild(b);
+  }
+  sg.items=rows||[];sg.el=el;sg.kind=k;const r=el.getBoundingClientRect();
+  const width=Math.min(innerWidth-8,Math.max(r.width,320));
+  b.style.cssText=`display:block;left:${Math.max(4,Math.min(r.left,innerWidth-width-4))}px;top:${Math.min(r.bottom+2,Math.max(4,innerHeight-180))}px;width:${width}px;max-height:${Math.max(120,Math.min(260,innerHeight-8))}px`;
+  const message=rows===null?'<div style="color:var(--er)">No se pudo consultar el catálogo.</div>':rows.length?rows.map((x,i)=>`<div data-i="${i}">${k==='cie'?`<b>${esc(x.codigo)}</b> ${esc(x.descripcion)}`:k==='ex'?`<b>${esc(x.nombre)}</b> <span style="color:var(--mu)">${esc(studyKind(x))}${x.categoria?' · '+esc(x.categoria):''}</span>`:`<b>${esc(medLabel(x))}</b> <span style="color:var(--mu)">${x.principio_activo&&x.principio_activo!==x.nombre?esc(x.principio_activo):''}</span>`}</div>`).join(''):'<div style="color:var(--mu)">Sin resultados en el catálogo.</div>';
+  const action=k!=='cie'&&(!rows||!knownCatalogItem(k,rows,el.value))?`<button type="button" data-new data-unverified="${rows===null?'1':'0'}">+ Registrar ${k==='med'?'medicamento':'examen'}: ${esc(el.value.trim())}</button>`:'';
+  b.innerHTML=message+action;
+}
+function pickSug(i){
+  const x=sg.items[i],el=sg.el;if(!x||!el)return;
+  if(sg.kind==='cie'){const w=el.closest('.rw').querySelectorAll('input');w[0].value=x.codigo;w[1].value=x.descripcion}
+  else{el.value=sg.kind==='med'?medLabel(x):x.nombre;el.dataset.catalogDecision=catalogKey(el.value)}
+  hideSug();dirtyC=true;status('Cambios sin guardar');el.focus();
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#sug'))hideSug()});
+window.addEventListener('scroll',e=>{if(!e.target.closest?.('#sug'))hideSug()},true);
+document.addEventListener('keydown',e=>{const b=$('#sug');
+  if(e.key==='Escape')hideSug();
+  else if(e.key==='Enter'&&b&&b.style.display==='block'&&e.target===sg.el){
+    if(sg.items.length){e.preventDefault();pickSug(0)}
+    else if(b.querySelector('[data-new]')){e.preventDefault();b.querySelector('[data-new]').click()}
+  }});
+/* Catálogos: vista inicial por categorías y mantenimiento individual. */
+async function catCount(t){const{count,error}=await sb.from(t).select('*',{count:'exact',head:true});if(error)throw error;return count??0}
+async function catDlg(msg=''){
+  const dl=$('#dcat');if(!dl.open)dl.showModal();dl.innerHTML='<h3>Catálogos</h3><p style="color:var(--mu)">Cargando catálogos…</p>';
+  try{const [meds,cie]=await Promise.all([catCount('medicamentos'),catCount('cie10'),loadStudyCatalog(true)]);const studies=studyCatalog();
+    dl.innerHTML=`<h3>Catálogos</h3><p style="color:var(--mu)">Elige un catálogo para consultar su contenido o agregar elementos.</p>${msg?`<p class="warn">${esc(msg)}</p>`:''}
+    <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:12px"><button id="cat_meds" class="s">Catálogo de medicamentos<br><small>${meds} registros</small></button><button id="cat_cie" class="s">Catálogo CIE-10<br><small>${cie} códigos</small></button><button id="cat_studies" class="s">Exámenes y pruebas especiales<br><small>${studies.filter(x=>studyKind(x)==='Laboratorio').length} de laboratorio · ${studies.filter(x=>studyKind(x)==='Pruebas especiales').length} especiales</small></button></div><div class="row"><button class="s" id="cat_close">Cerrar</button></div>`;
+    $('#cat_meds').onclick=()=>catView('medicamentos');$('#cat_cie').onclick=()=>catView('cie10');$('#cat_studies').onclick=()=>catView('estudios');$('#cat_close').onclick=()=>dl.close();
+  }catch(e){dl.innerHTML=`<h3>Catálogos</h3><p class="warn">No se pudieron cargar los conteos: ${esc(e.message)}</p><button id="cat_retry">Reintentar</button>`;$('#cat_retry').onclick=()=>catDlg(msg)}
+}
+async function catView(kind){
+  const dl=$('#dcat'),title=kind==='medicamentos'?'Catálogo de medicamentos':kind==='cie10'?'Catálogo CIE-10':'Exámenes y pruebas especiales';
+  const isDb=kind!=='estudios';let total=kind==='estudios'?studyCatalog().length:await catCount(kind);
+  dl.innerHTML=`<h3>${title} (${total})</h3><div class="row" style="margin:8px 0"><button class="s" id="cat_back">← Volver a catálogos</button><button id="cat_add">Agregar nuevo ${kind==='medicamentos'?'medicamento':kind==='cie10'?'código CIE-10':'estudio'}</button>${kind!=='estudios'?`<button class="s" id="cat_import">Importar CSV</button>`:''}</div><label for="cat_search">Buscar en el catálogo</label><input id="cat_search" placeholder="Escribe para filtrar"><div id="cmsg" role="status"></div><div id="cat_form" class="card" style="display:none"></div><div id="cat_rows" class="card" style="max-height:48vh;overflow:auto">Cargando…</div><input type="file" id="cat_file" accept=".csv,.txt" hidden>`;
+  $('#cat_back').onclick=()=>catDlg();
+  $('#cat_add').onclick=()=>catForm(kind);
+  if(kind!=='estudios')$('#cat_import').onclick=()=>{$('#cat_file').dataset.t=kind;$('#cat_file').click()};
+  $('#cat_file')?.addEventListener('change',e=>{const file=e.target.files[0];if(file)importCSV(file,kind);e.target.value=''});
+  let timer;$('#cat_search').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>catLoadRows(kind),220)};
+  await catLoadRows(kind);
+}
+async function catLoadRows(kind){
+  const q=$('#cat_search')?.value.trim()||'',box=$('#cat_rows');if(!box)return;box.textContent='Cargando…';
+  try{
+    let rows=[];
+    if(kind==='estudios'){await loadStudyCatalog();rows=studySearch(q)}
+    else if(kind==='medicamentos'){
+      let query=sb.from('medicamentos').select('id,nombre,principio_activo,presentacion').order('nombre').limit(200);
+      const safe=q.replace(/[%,.*()\\]/g,' ').trim();
+      if(safe)query=query.ilike('busqueda','%'+norm(catalogQuery(safe)).split(' ').join('%')+'%');
+      const{data,error}=await query;if(error)throw error;rows=data||[];
+    }else{
+      const safe=q.replace(/[%,.*()\\]/g,' ').trim();let query=sb.from('cie10').select('codigo,descripcion').order('codigo').limit(200);
+      if(safe)query=query.or(`codigo.ilike.${catalogQuery(safe)}%,busqueda.ilike.%${norm(catalogQuery(safe)).split(' ').join('%')}%`);
+      const{data,error}=await query;if(error)throw error;rows=data||[];
+    }
+    if(kind==='medicamentos')box.innerHTML=rows.length?`<p>Mostrando ${rows.length}${rows.length===200?' de los primeros 200 resultados':''}.</p>${rows.map(x=>`<div class="card"><b>${esc(x.nombre)}</b>${x.principio_activo?`<div>Principio activo: ${esc(x.principio_activo)}</div>`:''}${x.presentacion?`<div>Presentación: ${esc(x.presentacion)}</div>`:''}</div>`).join('')}`:'<p>No hay medicamentos en este catálogo todavía.</p>';
+    else if(kind==='cie10')box.innerHTML=rows.length?`<p>Mostrando ${rows.length}${rows.length===200?' de los primeros 200 resultados':''}.</p>${rows.map(x=>`<div class="card"><b>${esc(x.codigo)}</b> · ${esc(x.descripcion)}</div>`).join('')}`:'<p>No hay códigos CIE-10 que coincidan con la búsqueda.</p>';
+    else{const groups=['Laboratorio','Pruebas especiales'];box.innerHTML=groups.map(g=>`<h3 style="font-size:16px;margin:8px 0">${g} (${rows.filter(x=>studyKind(x)===g).length})</h3>${rows.filter(x=>studyKind(x)===g).map(x=>`<div class="card"><b>${esc(x.nombre)}</b>${x.categoria?`<div><small>${esc(x.categoria)}${x.custom?' · PERSONALIZADO':''}</small></div>`:''}</div>`).join('')||'<p>Sin estudios registrados.</p>'}`).join('')}
+  }catch(e){box.innerHTML=`<p class="warn">No se pudo consultar el catálogo: ${esc(e.message)}</p>`}
+}
+function catForm(kind){
+  const f=$('#cat_form');f.style.display='block';
+  if(kind==='medicamentos')f.innerHTML=`<h3>Agregar medicamento</h3><label for="cat_n">Nombre comercial o genérico</label><input id="cat_n" maxlength="150"><label for="cat_p">Principio activo confirmado</label><input id="cat_p" maxlength="200"><label for="cat_x">Concentración y presentación confirmadas</label><input id="cat_x" maxlength="250"><div class="row"><button id="cat_save">Guardar medicamento</button><button class="s" id="cat_cancel">Cancelar</button></div>`;
+  else if(kind==='cie10')f.innerHTML=`<h3>Agregar código CIE-10</h3><label for="cat_code">Código</label><input id="cat_code" placeholder="Ej.: J06.9"><label for="cat_desc">Descripción</label><input id="cat_desc"><div class="row"><button id="cat_save">Guardar código</button><button class="s" id="cat_cancel">Cancelar</button></div>`;
+  else f.innerHTML=`<h3>Agregar estudio</h3><label for="cat_study">Nombre del estudio</label><input id="cat_study" maxlength="180"><label for="cat_type">Tipo</label><select id="cat_type"><option value="">Selecciona una categoría</option><option value="Laboratorio">Laboratorio</option><option value="Pruebas especiales">Pruebas especiales</option></select><div class="row"><button id="cat_save">Guardar estudio</button><button class="s" id="cat_cancel">Cancelar</button></div>`;
+  $('#cat_cancel').onclick=()=>{f.style.display='none';f.innerHTML=''};
+  $('#cat_save').onclick=async()=>{
+    try{
+      if(kind==='medicamentos'){
+        const nombre=$('#cat_n').value.trim();if(!nombre)return alert('Escribe el nombre del medicamento.');
+        await registerCatalog('med',{nombre,principio:$('#cat_p').value,presentacion:$('#cat_x').value});
+      }else if(kind==='cie10'){
+        const codigo=$('#cat_code').value.trim().toUpperCase(),descripcion=$('#cat_desc').value.trim();if(!codigo||!descripcion)return alert('Escribe el código y la descripción.');
+        const{error}=await sb.from('cie10').insert({codigo,descripcion});if(error)throw error;
+      }else{
+        const nombre=$('#cat_study').value.trim(),tipo=$('#cat_type').value;if(!nombre)return alert('Escribe el nombre del estudio.');
+        if(!tipo)return alert('Selecciona el tipo de estudio.');
+        const current=studyCatalog(),exists=current.some(x=>catalogKey(x.nombre)===catalogKey(nombre)&&studyKind(x)===tipo);if(exists)return alert('Ese estudio ya está en el catálogo.');
+        await registerCatalog('ex',{nombre,tipo});
+      }
+      status('Elemento agregado al catálogo','ok');await catView(kind);
+    }catch(e){alert('No se pudo guardar en el catálogo: '+e.message)}
+  };
+}
+
+function parseCSV(t){
+  t=t.replace(/^\uFEFF/,'');const l1=t.split('\n')[0],dl=l1.split(';').length>l1.split(',').length?';':',';
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===dl){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=ch}
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);return rows;
+}
+async function importCSV(file,t){
+  const msg=$('#cmsg');msg.textContent='Leyendo archivo...';
+  try{
+    const buf=await file.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+    let rows=parseCSV(txt);if(rows.length&&/^(c[oó]digo|code|cod|nombre|name)/i.test(rows[0][0].trim()))rows=rows.slice(1);
+    const m=new Map();let skip=0;
+    for(const r of rows){
+      if(t==='cie10'){const c=(r[0]||'').trim().toUpperCase(),d=(r[1]||'').trim();if(!/^[A-Z]\d{2}/.test(c)||!d){skip++;continue}m.set(c,{codigo:c,descripcion:d})}
+      else{const n=(r[0]||'').trim(),p=(r[1]||'').trim(),x=(r[2]||'').trim();if(!n){skip++;continue}m.set(n+'|'+x,{nombre:n,principio_activo:p,presentacion:x})}}
+    const all=[...m.values()];if(!all.length)throw new Error('No se encontraron filas válidas en el archivo.');
+    for(let i=0;i<all.length;i+=500){msg.textContent='Importando '+Math.min(i+500,all.length)+' de '+all.length+'...';
+      const{error}=await sb.from(t).upsert(all.slice(i,i+500),{onConflict:t==='cie10'?'codigo':'nombre,presentacion'});if(error)throw error}
+    status('Catálogo importado','ok');catDlg('Importados '+all.length+' registros'+(skip?' ('+skip+' filas omitidas por formato)':'')+'.');
+  }catch(e){status('Error al guardar','err');msg.textContent='No se pudo importar: '+e.message}
+}
+/* ---- FASE 5: respaldos y exportaciones privadas en la nube ---- */
+let uid='';
+const BUCKET='documentos';
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+'-'+p(d.getMinutes())+'-'+p(d.getSeconds())+'-'+String(d.getMilliseconds()).padStart(3,'0')};
+const cloudPath=(folder,name)=>`${uid}/${folder}/${name}`;
+async function cloudUpload(folder,name,blob,mime){
+  const path=cloudPath(folder,name),{error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:mime,upsert:false});
+  if(error)throw error;return path;
+}
+async function cloudList(folder){
+  const{data,error}=await sb.storage.from(BUCKET).list(`${uid}/${folder}`,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  if(error)throw error;return(data||[]).filter(x=>x.name&&!x.name.startsWith('.'));
+}
+async function cloudRead(folder,name){
+  const{data,error}=await sb.storage.from(BUCKET).download(cloudPath(folder,name));if(error)throw error;return data;
+}
+function blobDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('No se pudo leer la imagen.'));r.readAsDataURL(blob)})}
+async function loadDocLogo(){docLogo='./logo-medico.png';try{docLogo=await blobDataURL(await cloudRead('configuracion','logo-v3.png'))}catch(e){/* usa el logo v3 incluido si aún no hay uno guardado */}}
+async function uploadDocLogo(file){
+  if(file.type!=='image/png')return alert('Selecciona un archivo PNG.');
+  if(file.size>5*1024*1024)return alert('El logo debe pesar menos de 5 MB.');
+  status('Guardando logo en la nube...');
+  try{
+    const dataURL=await blobDataURL(file);
+    const{error}=await sb.storage.from(BUCKET).upload(cloudPath('configuracion','logo-v3.png'),file,{contentType:'image/png',upsert:true});
+    if(error)throw error;docLogo=dataURL;status('Logo actualizado para los documentos','ok');
+  }catch(e){status('No se pudo actualizar el logo','err');alert('No se pudo guardar el logo en la nube: '+e.message)}
+}
+
+/* lectura completa (la API devuelve máximo 1000 filas por consulta) */
+async function fetchAll(t,ord,cols){
+  let all=[],from=0;
+  for(;;){let q=sb.from(t).select(cols||'*');if(ord)q=q.order(ord);q=q.order('id');
+    const{data,error}=await q.range(from,from+999);if(error)return{data:null,error};
+    all=all.concat(data);if(data.length<1000)break;from+=1000}
+  return{data:all,error:null};
+}
+async function gather(){
+  const[p,a,c,o]=await Promise.all([fetchAll('pacientes','created_at'),fetchAll('antecedentes','created_at'),fetchAll('consultas','fecha',CCOLS.join(',')),fetchAll('ordenes','fecha')]);
+  const er=p.error||a.error||c.error||o.error;if(er)throw er;
+  return{formato:'historia-clinica',version:2,exportado:new Date().toISOString(),pacientes:p.data,antecedentes:a.data,consultas:c.data,ordenes:o.data};
+}
+let autoBackupTimer=null,autoBackupRunning=false,autoBackupAgain=false;
+async function saveAutomaticBackup(){
+  const o=await gather(),path=cloudPath('respaldos','automatico.json');
+  const{error}=await sb.storage.from(BUCKET).upload(path,new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),{contentType:'application/json',upsert:true});
+  if(error)throw error;
+}
+async function ensureAutomaticBackup(){
+  if(autoBackupRunning){autoBackupAgain=true;return}
+  autoBackupRunning=true;
+  try{const files=await cloudList('respaldos');if(!files.some(x=>x.name==='automatico.json'))await saveAutomaticBackup()}
+  finally{autoBackupRunning=false;if(autoBackupAgain){autoBackupAgain=false;scheduleAutoBackup()}}
+}
+function scheduleAutoBackup(){
+  if(!uid)return;
+  if(autoBackupRunning){autoBackupAgain=true;return}
+  clearTimeout(autoBackupTimer);
+  autoBackupTimer=setTimeout(async()=>{
+    autoBackupRunning=true;autoBackupAgain=false;
+    try{await saveAutomaticBackup();status('Cambios guardados y respaldo automático actualizado','ok')}
+    catch(e){console.error('Falló el respaldo automático de Supabase Storage:',e.message);status('El cambio se guardó, pero falló el respaldo automático','err')}
+    finally{autoBackupRunning=false;if(autoBackupAgain){autoBackupAgain=false;scheduleAutoBackup()}}
+  },900);
+}
+/* CSV */
+const cell=v=>{v=v==null?'':String(v);return /[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCSV=(cols,rows)=>'\uFEFF'+[cols.map(c=>c[0]).join(','),...rows.map(r=>cols.map(c=>cell(c[1](r))).join(','))].join('\r\n');
+const csvPac=o=>toCSV([['id',r=>r.id],...F.map(k=>[k,r=>r[k]]),['ozempic',r=>r.ozempic],['created_at',r=>r.created_at],['updated_at',r=>r.updated_at]],o.pacientes);
+function csvCons(o){
+  const nm=new Map(o.pacientes.map(p=>[p.id,((p.apellidos||'')+' '+(p.nombres||'')).trim()]));
+  const cols=[['id',r=>r.id],['paciente_id',r=>r.paciente_id],['paciente',r=>nm.get(r.paciente_id)],['fecha',r=>r.fecha],['motivo_consulta',r=>r.motivo_consulta],['enfermedad_actual',r=>r.enfermedad_actual],
+    ...VK.map(k=>[k,r=>(r.signos_vitales||{})[k]]),['examen_fisico',r=>r.examen_fisico],
+    ['diagnosticos',r=>(r.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).join('; ')],
+    ['medicacion',r=>(r.medicacion||[]).map(m=>[m.medicamento,m.dosis,m.via,m.frecuencia,m.duracion].filter(Boolean).join(' ')).join('; ')],
+    ['tratamiento',r=>r.tratamiento],['indicaciones',r=>r.indicaciones],['examenes_solicitados',r=>(r.examenes_solicitados||'').replace(/\n/g,'; ')],['ordenes_observaciones',r=>r.ordenes_observaciones],
+    ['resultados',r=>r.resultados],['evolucion',r=>r.evolucion],['observaciones',r=>r.observaciones],['updated_at',r=>r.updated_at]];
+  return toCSV(cols,o.consultas);
+}
+/* ZIP sin compresión (se guarda directamente en Storage) */
+const CRCT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const d=new Date(),dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length,lh=new DataView(new ArrayBuffer(30)),ch=new DataView(new ArrayBuffer(46));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+    parts.push(lh.buffer,nm,f.data);
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cd.push(ch.buffer,nm);off+=30+nm.length+sz;
+  }
+  const size=cd.reduce((a,b)=>a+b.byteLength,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cd,end.buffer],{type:'application/zip'});
+}
+async function saveBackup(prefix='respaldo'){
+  const o=await gather(),json=JSON.stringify(o,null,1),base=`${prefix}-historias-${stamp()}`;
+  const e=s=>new TextEncoder().encode(s);
+  await cloudUpload('respaldos',base+'.json',new Blob([json],{type:'application/json'}),'application/json');
+  await cloudUpload('respaldos',base+'.zip',zip([{name:'respaldo.json',data:e(json)},{name:'pacientes.csv',data:e(csvPac(o))},{name:'consultas.csv',data:e(csvCons(o))}]),'application/zip');
+  return o;
+}
+async function saveCloudExport(name,blob,mime){return cloudUpload('exportaciones',name,blob,mime)}
+async function exportPac(r){
+  status('Preparando...');
+  const[a,c]=await Promise.all([sb.from('antecedentes').select('*').eq('paciente_id',r.d.id),sb.from('consultas').select(CCOLS.join(',')).eq('paciente_id',r.d.id).order('fecha')]);
+  if(a.error||c.error){status('Error al leer','err');return alert('No se pudo exportar: '+(a.error||c.error).message)}
+  const name='historia-'+norm(((r.d.apellidos||'')+' '+(r.d.nombres||'')).trim()||'paciente').replace(/[^a-z0-9]+/g,'-')+'-'+stamp()+'.json';
+  try{await saveCloudExport(name,new Blob([JSON.stringify({formato:'historia-clinica-paciente',version:1,exportado:new Date().toISOString(),pacientes:[r.d],antecedentes:a.data,consultas:c.data},null,1)],{type:'application/json'}),'application/json');status('Historia guardada en la nube','ok')}
+  catch(e){status('Error al guardar','err');alert('No se pudo guardar en la nube: '+e.message)}
+}
+function bkDlg(msg){
+  const dl=$('#dbk');if(!dl.open)dl.showModal();
+  dl.innerHTML=`<h3>Respaldos y exportación en la nube</h3>
+  <p style="color:var(--mu)">El respaldo automático se actualiza al guardar cambios clínicos y conserva una sola copia del último estado. También puedes guardar una copia ZIP adicional.</p>
+  <div class="row" style="flex-direction:column;align-items:stretch;margin-top:8px"><button id="b1">Crear ZIP adicional ahora</button><button class="s" id="b2">Guardar datos JSON adicional</button><button class="s" id="b3">Guardar pacientes CSV</button><button class="s" id="b4">Guardar consultas CSV</button></div>
+  <h3 style="font-size:15px;margin:14px 0 4px">Restaurar desde la nube</h3><p style="color:var(--mu);margin:0 0 6px">Selecciona una copia JSON. Los datos se leen desde Supabase y se importan sin guardar el archivo en el dispositivo. Antes se crea otra copia en la nube.</p>
+  <div class="row"><select id="bsel" style="flex:1"><option value="">Cargando respaldos...</option></select><button class="s" id="b5">Restaurar</button></div>
+  <p id="bmsg" style="color:var(--ac)">${esc(msg||'')}</p><div class="row"><button class="s" id="bx">Cerrar</button></div>`;
+  const say=t=>{const el=$('#bmsg');if(el)el.textContent=t};
+  const run=async(label,fn)=>{say(label);try{await fn();status('Guardado en la nube','ok');bkDlg('Listo. La operación se realizó en Supabase Storage.')}catch(e){status('Error al guardar','err');say('Error: '+e.message)}};
+  $('#bx').onclick=()=>dl.close();
+  $('#b1').onclick=()=>run('Creando respaldo privado...',()=>saveBackup());
+  $('#b2').onclick=()=>run('Guardando JSON...',async()=>{const o=await gather();await saveCloudExport('datos-'+stamp()+'.json',new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'application/json')});
+  $('#b3').onclick=()=>run('Preparando CSV...',async()=>{const o=await gather();await saveCloudExport('pacientes-'+stamp()+'.csv',new Blob([csvPac(o)],{type:'text/csv'}),'text/csv')});
+  $('#b4').onclick=()=>run('Preparando CSV...',async()=>{const o=await gather();await saveCloudExport('consultas-'+stamp()+'.csv',new Blob([csvCons(o)],{type:'text/csv'}),'text/csv')});
+  $('#b5').onclick=()=>{const name=$('#bsel').value;if(name)run('Leyendo respaldo privado...',()=>restoreCloudBackup(name));else say('No hay respaldos JSON para restaurar.')};
+  cloudList('respaldos').then(files=>{const s=$('#bsel');if(!s)return;const json=files.filter(x=>x.name.endsWith('.json'));s.innerHTML=json.length?json.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join(''):'<option value="">No hay respaldos JSON</option>'}).catch(e=>{const s=$('#bsel');if(s)s.innerHTML='<option value="">No se pudieron cargar</option>';say('No se pudieron listar respaldos: '+e.message)});
+}
+const PCOLS=['id',...F,'ozempic','created_at','updated_at','updated_by','version'];
+const ACOLS=['id','paciente_id','patologicos','quirurgicos','traumaticos','alergias','medicacion_habitual','familiares','habitos','inmunizaciones','otros','created_at','updated_at','updated_by','version'];
+const CCOLS=['id','paciente_id','fecha','motivo_consulta','enfermedad_actual','signos_vitales','examen_fisico','diagnosticos','medicacion','tratamiento','indicaciones','examenes_solicitados','ordenes_observaciones','resultados','evolucion','observaciones','created_at','updated_at','updated_by','version'];
+const OCOLS=['id','paciente_id','fecha','tipo','items','observaciones','created_at','updated_at','updated_by','version'];
+const pick=(r,cols)=>{const o={};cols.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.owner=uid;return o};
+async function restoreCloudBackup(name){
+  const msg=()=>$('#bmsg');
+  try{
+    msg().textContent='Leyendo archivo desde Supabase...';
+    let o;try{o=JSON.parse(await(await cloudRead('respaldos',name)).text())}catch(e){throw new Error('No se pudo leer el JSON de respaldo guardado en la nube.')}
+    if(!o||!['historia-clinica','historia-clinica-paciente'].includes(o.formato)||!Array.isArray(o.pacientes)||!Array.isArray(o.antecedentes)||!Array.isArray(o.consultas)||(o.ordenes!==undefined&&!Array.isArray(o.ordenes)))throw new Error('El archivo no tiene el formato de un respaldo de esta aplicación.');
+    o.ordenes=o.ordenes||[];
+    const UU=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,ids=new Set(o.pacientes.map(x=>x&&x.id));
+    if([...o.pacientes,...o.antecedentes,...o.consultas].some(x=>!x||!UU.test(x.id||'')))throw new Error('Hay registros sin identificador válido.');
+    if(ids.size!==o.pacientes.length)throw new Error('Hay pacientes repetidos en el archivo.');
+    if([...o.antecedentes,...o.consultas].some(x=>!ids.has(x.paciente_id)))throw new Error('Hay antecedentes o consultas que no pertenecen a ningún paciente del archivo.');
+    if(new Set(o.antecedentes.map(x=>x.paciente_id)).size!==o.antecedentes.length)throw new Error('Hay pacientes con más de un registro de antecedentes.');
+    if(!confirm('ADVERTENCIA\n\nSe importarán '+o.pacientes.length+' paciente(s), '+o.antecedentes.length+' registro(s) de antecedentes, '+o.consultas.length+' consulta(s) y '+o.ordenes.length+' orden(es).\n\nLos registros que ya existan con el mismo identificador serán REEMPLAZADOS por los del respaldo. Los demás datos actuales no se borran.\n\nAntes se guardará una copia automática en Supabase Storage.\n\n¿Desea continuar?')){msg().textContent='Importación cancelada.';return}
+    msg().textContent='Creando copia de seguridad automática en la nube...';
+    await saveBackup('antes-de-importar');
+    status('Guardando...');
+    const jobs=[['pacientes',o.pacientes,PCOLS,'id'],['antecedentes',o.antecedentes,ACOLS,'paciente_id'],['consultas',o.consultas,CCOLS,'id'],['ordenes',o.ordenes,OCOLS,'id']];
+    for(const[t,rows,cols,key]of jobs){
+      for(let i=0;i<rows.length;i+=200){msg().textContent='Importando '+t+' ('+Math.min(i+200,rows.length)+' de '+rows.length+')...';
+        const{error}=await sb.from(t).upsert(rows.slice(i,i+200).map(r=>pick(r,cols)),{onConflict:key});if(error)throw new Error(t+': '+error.message)}}
+    await saveAutomaticBackup();
+    msg().textContent='Comprobando integridad...';
+    const[p,a,c,ord]=await Promise.all([fetchAll('pacientes',null,'id'),fetchAll('antecedentes',null,'id,paciente_id'),fetchAll('consultas',null,'id'),fetchAll('ordenes',null,'id')]);
+    const er=p.error||a.error||c.error||ord.error;if(er)throw er;
+    const sp=new Set(p.data.map(x=>x.id)),sa=new Set(a.data.map(x=>x.paciente_id)),sc=new Set(c.data.map(x=>x.id)),so=new Set(ord.data.map(x=>x.id));
+    const f1=o.pacientes.filter(x=>!sp.has(x.id)).length,f2=o.antecedentes.filter(x=>!sa.has(x.paciente_id)).length,f3=o.consultas.filter(x=>!sc.has(x.id)).length,f4=o.ordenes.filter(x=>!so.has(x.id)).length;
+    await loadAll();
+    if(f1+f2+f3+f4)bkDlg('ATENCIÓN: después de importar faltan '+f1+' paciente(s), '+f2+' antecedente(s), '+f3+' consulta(s) y '+f4+' orden(es). Revisa los datos.');
+    else{status('Importación completa','ok');bkDlg('Importación completa desde la nube. Se verificaron pacientes, antecedentes, consultas y órdenes.')}
+  }catch(e){status('Error al guardar','err');if(msg())msg().textContent='No se pudo importar: '+e.message}
+}
+/* ---- FASE 6: PWA y datos del médico ---- */
+/* ---- FASE 6: PWA ---- */
+let ipr=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ipr=e;$('#inst').style.display=''});
+window.addEventListener('appinstalled',()=>{ipr=null;$('#inst').style.display='none'});
+$('#inst').onclick=async()=>{if(!ipr)return;ipr.prompt();await ipr.userChoice;ipr=null;$('#inst').style.display='none'};
+$('#logoBtn').onclick=()=>$('#logoFile').click();
+$('#logoFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await uploadDocLogo(f)};
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+window.addEventListener('beforeunload',e=>{if(dirty||dirtyA||dirtyC||dirtyO){e.preventDefault();e.returnValue=''}});
+init();
+</script>
+</body>
+</html>
