@@ -107,12 +107,25 @@ body{background:#fff;color:#000}
 .sig .doc-signature-line{height:70pt;width:185pt;margin:0 0 3pt auto;border-bottom:1px solid #333}
 .sig .doc-signature-label{font-weight:700;font-size:9pt}
 .sig .doc-signature-logo{display:block;width:min(58mm,100%);max-height:19mm;object-fit:contain;object-position:right center;margin:60pt 0 0 auto}
+
+#dnutrition{width:min(980px,96vw);max-width:none;max-height:92vh;padding:20px;overflow:auto;text-transform:none}
+#dnutrition h3{margin:14px 0 8px;color:var(--ac)}#dnutrition .nut-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#dnutrition .nut-head h3{margin:0}#dnutrition .nut-check{display:flex;align-items:flex-start;gap:7px;color:var(--ink);font-size:13px;margin:7px 0}
+#dnutrition .nut-check input{width:17px;height:17px;min-width:17px;margin:2px 0 0}
+#dnutrition .nut-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:2px 12px}
+#dnutrition details{border:1px solid var(--ln);border-radius:7px;padding:8px 10px;margin:6px 0}
+#dnutrition summary{cursor:pointer;color:var(--ac);font-weight:600}
+#dnutrition .nut-muted,#dnutrition small{color:var(--mu)}#dnutrition .nut-scroll{overflow:auto;max-height:340px}
+#dnutrition table{font-size:12px;border-collapse:collapse}#dnutrition td,#dnutrition th{border:1px solid var(--ln);padding:5px}
+#dnutrition #nut-status ul{margin:4px 0;padding-left:22px}#dnutrition #nut-bmi{display:block;padding:8px;color:var(--ac);font-weight:700}
+
 </style>
 </head>
 <body>
 <div class="top"><h1>CONDOR MEDICAL</h1><span id="who" style="color:var(--mu);font-size:13px"></span><button class="s" id="inst" style="display:none">Instalar app</button><button class="s" id="bk" style="display:none">Respaldos</button><button class="s" id="cat" style="display:none">Catálogos</button><button class="s" id="logoBtn" style="display:none">Logo de documentos</button><input type="file" id="logoFile" accept="image/png" hidden><button class="s" id="out" style="display:none">Salir</button><span id="st"></span></div>
 <div id="root"></div>
 <div id="pv"></div>
+<dialog id="dnutrition" aria-label="Plan nutricional"></dialog>
 <dialog id="dcert" style="width:min(560px,92vw)"></dialog>
 <dialog id="dcat" style="width:min(560px,92vw)"></dialog>
 <dialog id="dnewcat" aria-labelledby="newcat_title"></dialog>
@@ -123,6 +136,7 @@ body{background:#fff;color:#000}
 <dialog id="dlg"><h3>Se detectó una modificación externa</h3><p>Este paciente fue modificado desde otro equipo después de que lo abriste. Seleccione qué versión desea conservar.</p>
 <div class="row"><button id="keepMine">Conservar mi versión</button><button class="s" id="keepDisk">Conservar la guardada</button></div></dialog>
 <script src="./growth-reference.js"></script>
+<script src="./nutrition.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -179,7 +193,7 @@ async function newP(){if(!await leave())return;const d={};F.forEach(k=>d[k]='');
 async function openP(r,nf){
   if(r!==cur&&cur&&!await leave())return;cur=r;list();const d=r.d;
   const f=(k,l,t='text')=>`<div><label for="f_${k}">${l}</label><input id="f_${k}" data-k="${k}" type="${t}" value="${esc(d[k])}"></div>`;
-  $('#m').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="ttl">${esc(((d.nombres||'')+' '+(d.apellidos||'')).trim()||'Nuevo paciente')}</h2><span id="ed" style="color:var(--mu)">${edad(d.fecha_nacimiento)}</span>${r.isNew?'':'<span class="row" style="margin:0"><button class="s" id="pr">Imprimir historia</button><button class="s" id="cm">Certificado médico</button><button class="s" id="mailDocs">Enviar documento digital</button><button class="s" id="ex">Guardar JSON en la nube</button></span>'}</div>
+  $('#m').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="ttl">${esc(((d.nombres||'')+' '+(d.apellidos||'')).trim()||'Nuevo paciente')}</h2><span id="ed" style="color:var(--mu)">${edad(d.fecha_nacimiento)}</span>${r.isNew?'':'<span class="row" style="margin:0"><button class="s" id="pr">Imprimir historia</button><button class="s" id="nutritionBtn" hidden>Plan nutricional</button><button class="s" id="cm">Certificado médico</button><button class="s" id="mailDocs">Enviar documento digital</button><button class="s" id="ex">Guardar JSON en la nube</button></span>'}</div>
   <h3 style="margin:16px 0 8px">Identificación</h3><div class="g">${f('nombres','Nombres')}${f('apellidos','Apellidos')}${f('cedula','Cédula')}${f('fecha_nacimiento','Fecha de nacimiento','date')}
   <div><label for="f_sexo">Sexo</label><select id="f_sexo" data-k="sexo">${['','Femenino','Masculino','Otro'].map(o=>`<option ${d.sexo===o?'selected':''}>${o}</option>`).join('')}</select></div>
   ${f('telefono','Teléfono','tel')}${f('direccion','Dirección')}${f('email','Email','email')}${f('contacto_emergencia_nombre','Contacto de emergencia')}${f('contacto_emergencia_telefono','Teléfono del contacto','tel')}<label class="oz-toggle" for="f_ozempic"><input id="f_ozempic" data-k="ozempic" type="checkbox" ${d.ozempic?'checked':''}> OZEMPIC</label></div>
@@ -190,14 +204,30 @@ async function openP(r,nf){
   <div id="ant"></div><div id="con"></div>`;
   dirty=!!r.isNew;dirtyA=false;dirtyC=false;dirtyO=false;
   if(r.isNew)$('#ant').innerHTML='<p style="color:var(--mu);margin-top:24px">Guarda al paciente para registrar antecedentes, órdenes y consultas.</p>';
-  else{$('#pr').onclick=()=>printView(r);$('#cm').onclick=()=>certForm(r);$('#mailDocs').onclick=()=>openMailChooser(r);$('#ex').onclick=()=>exportPac(r);loadExtras(r)}
-  $('#m').oninput=e=>{const k=e.target.dataset.k;if(!k)return;const d=r.d;d[k]=k==='ozempic'?e.target.checked:(k==='fecha_nacimiento'&&!e.target.value)?null:e.target.value;dirty=true;$('#sv').disabled=false;status('Cambios sin guardar');if(k==='ozempic')list();if(k==='fecha_nacimiento'||k==='sexo')updateLiveVitals(r.d);
+  else{$('#pr').onclick=()=>printView(r);$('#cm').onclick=()=>certForm(r);$('#mailDocs').onclick=()=>openMailChooser(r);$('#ex').onclick=()=>exportPac(r);syncNutritionButton(r);loadExtras(r)}
+  $('#m').oninput=e=>{const k=e.target.dataset.k;if(!k)return;const d=r.d;d[k]=k==='ozempic'?e.target.checked:(k==='fecha_nacimiento'&&!e.target.value)?null:e.target.value;dirty=true;$('#sv').disabled=false;status('Cambios sin guardar');if(k==='ozempic'){list();syncNutritionButton(r)};if(k==='fecha_nacimiento'||k==='sexo')updateLiveVitals(r.d);
     if(k==='nombres'||k==='apellidos')$('#ttl').textContent=((d.nombres||'')+' '+(d.apellidos||'')).trim()||'Nuevo paciente';if(k==='fecha_nacimiento')$('#ed').textContent=edad(d.fecha_nacimiento)};
-  $('#sv').onclick=async()=>{const w=r.isNew;if(await save(r)){dirty=false;if(w)openP(r);else{$('#sv').disabled=true;list()}}};
+  $('#sv').onclick=async()=>{const w=r.isNew;if(await save(r)){dirty=false;if(w)openP(r);else{$('#sv').disabled=true;list();syncNutritionButton(r)}}};
   if($('#dl'))$('#dl').onclick=async()=>{if(!confirm('¿Eliminar a este paciente con todas sus consultas? No se puede deshacer.'))return;
     status('Guardando...');const{error}=await sb.from('pacientes').delete().eq('id',d.id);
     if(error){status('Error al guardar','err');return alert(error.message)}PAC=PAC.filter(x=>x!==r);cur=null;dirty=false;scheduleAutoBackup();status('Paciente eliminado','ok');layout()};
   if(nf)$('#f_nombres').focus();
+}
+function syncNutritionButton(r){
+  const b=$('#nutritionBtn');if(!b)return;
+  b.hidden=!r.d.ozempic;b.disabled=!Array.isArray(r.cons);b.onclick=()=>{
+    if(dirty||dirtyA||dirtyC||dirtyO){alert('Guarda los cambios de identificación, antecedentes y consulta antes de generar el plan nutricional.');return}
+    if(!window.CondorNutrition){alert('No se pudo cargar el módulo nutricional. Recarga la aplicación.');return}
+    const patientId=r.d.id,userId=uid;
+    const guard=()=>{if(cur!==r||uid!==userId||r.d.id!==patientId||!r.d.ozempic||dirty||dirtyA||dirtyC||dirtyO)throw new Error('Los datos del paciente cambiaron. Cierra el módulo y vuelve a abrirlo.');};
+    window.CondorNutrition.open({r,dialog:$('#dnutrition'),pdf:loadPdfMake,logo:logoAsDataUrl,
+      loadSaved:async()=>{guard();const{data,error}=await sb.from('planes_nutricionales').select('id,created_at,plan').eq('paciente_id',patientId).order('created_at',{ascending:false});if(error)throw error;return data;},
+      save:async plan=>{guard();const {data:actual,error:readErr}=await sb.from('pacientes').select('version,ozempic').eq('id',patientId).single();if(readErr)throw readErr;if(!actual.ozempic||actual.version!==r.d.version)throw Error('La ficha se modificó en otro equipo. Recarga antes de emitir.');
+        const {data:ant,error:antErr}=await sb.from('antecedentes').select('version,alergias').eq('paciente_id',patientId).maybeSingle();if(antErr)throw antErr;if((ant?.version??null)!==(r.ant?.version??null)||(ant?.alergias||'')!==(r.ant?.alergias||''))throw Error('Los antecedentes cambiaron. Recarga antes de emitir.');
+        const {error}=await sb.from('planes_nutricionales').insert({paciente_id:patientId,plan,catalog_version:plan.version});if(error)throw error;scheduleAutoBackup();},
+      showBlob:blob=>{guard();const dlg=$('#dpdf'),frame=$('#pdfFrame');if(frame.dataset.pdfUrl)URL.revokeObjectURL(frame.dataset.pdfUrl);const url=URL.createObjectURL(blob);frame.dataset.pdfUrl=url;frame.src=url;dlg.showModal();}
+    });
+  };
 }
 function payload(d){const o={updated_by:dev,ozempic:!!d.ozempic};F.forEach(k=>o[k]=d[k]===''&&k==='fecha_nacimiento'?null:d[k]);return o}
 async function save(r,force){
@@ -242,7 +272,7 @@ async function loadExtras(r){
   if(cur!==r)return;
   const er=a.error||c.error;
   if(er){status('Error al leer','err');return alert('No se pudieron leer los datos. ¿Ejecutaste supabase_actualizacion_3.sql? Detalle: '+er.message)}
-  r.ant=a.data;r.cons=c.data;renderAnt(r);renderCons(r);
+  r.ant=a.data;r.cons=c.data;renderAnt(r);renderCons(r);syncNutritionButton(r);
 }
 function renderAnt(r){
   const a=r.ant||{};
@@ -880,9 +910,9 @@ async function fetchAll(t,ord,cols){
   return{data:all,error:null};
 }
 async function gather(){
-  const[p,a,c,o]=await Promise.all([fetchAll('pacientes','created_at'),fetchAll('antecedentes','created_at'),fetchAll('consultas','fecha',CCOLS.join(',')),fetchAll('ordenes','fecha')]);
-  const er=p.error||a.error||c.error||o.error;if(er)throw er;
-  return{formato:'historia-clinica',version:2,exportado:new Date().toISOString(),pacientes:p.data,antecedentes:a.data,consultas:c.data,ordenes:o.data};
+  const[p,a,c,o,np]=await Promise.all([fetchAll('pacientes','created_at'),fetchAll('antecedentes','created_at'),fetchAll('consultas','fecha',CCOLS.join(',')),fetchAll('ordenes','fecha'),fetchAll('planes_nutricionales','created_at')]);
+  const er=p.error||a.error||c.error||o.error||np.error;if(er)throw er;
+  return{formato:'historia-clinica',version:2,exportado:new Date().toISOString(),pacientes:p.data,antecedentes:a.data,consultas:c.data,ordenes:o.data,planes_nutricionales:np.data};
 }
 let autoBackupTimer=null,autoBackupRunning=false,autoBackupAgain=false;
 async function saveAutomaticBackup(){
@@ -948,10 +978,10 @@ async function saveBackup(prefix='respaldo'){
 async function saveCloudExport(name,blob,mime){return cloudUpload('exportaciones',name,blob,mime)}
 async function exportPac(r){
   status('Preparando...');
-  const[a,c]=await Promise.all([sb.from('antecedentes').select('*').eq('paciente_id',r.d.id),sb.from('consultas').select(CCOLS.join(',')).eq('paciente_id',r.d.id).order('fecha')]);
-  if(a.error||c.error){status('Error al leer','err');return alert('No se pudo exportar: '+(a.error||c.error).message)}
+  const[a,c,np]=await Promise.all([sb.from('antecedentes').select('*').eq('paciente_id',r.d.id),sb.from('consultas').select(CCOLS.join(',')).eq('paciente_id',r.d.id).order('fecha'),sb.from('planes_nutricionales').select('*').eq('paciente_id',r.d.id).order('created_at')]);
+  if(a.error||c.error||np.error){status('Error al leer','err');return alert('No se pudo exportar: '+(a.error||c.error||np.error).message)}
   const name='historia-'+norm(((r.d.apellidos||'')+' '+(r.d.nombres||'')).trim()||'paciente').replace(/[^a-z0-9]+/g,'-')+'-'+stamp()+'.json';
-  try{await saveCloudExport(name,new Blob([JSON.stringify({formato:'historia-clinica-paciente',version:1,exportado:new Date().toISOString(),pacientes:[r.d],antecedentes:a.data,consultas:c.data},null,1)],{type:'application/json'}),'application/json');status('Historia guardada en la nube','ok')}
+  try{await saveCloudExport(name,new Blob([JSON.stringify({formato:'historia-clinica-paciente',version:1,exportado:new Date().toISOString(),pacientes:[r.d],antecedentes:a.data,consultas:c.data,planes_nutricionales:np.data},null,1)],{type:'application/json'}),'application/json');status('Historia guardada en la nube','ok')}
   catch(e){status('Error al guardar','err');alert('No se pudo guardar en la nube: '+e.message)}
 }
 function bkDlg(msg){
@@ -984,6 +1014,7 @@ async function restoreCloudBackup(name){
     let o;try{o=JSON.parse(await(await cloudRead('respaldos',name)).text())}catch(e){throw new Error('No se pudo leer el JSON de respaldo guardado en la nube.')}
     if(!o||!['historia-clinica','historia-clinica-paciente'].includes(o.formato)||!Array.isArray(o.pacientes)||!Array.isArray(o.antecedentes)||!Array.isArray(o.consultas)||(o.ordenes!==undefined&&!Array.isArray(o.ordenes)))throw new Error('El archivo no tiene el formato de un respaldo de esta aplicación.');
     o.ordenes=o.ordenes||[];
+    if(o.planes_nutricionales?.length){alert('Este respaldo también incluye planes nutricionales. La restauración actual conserva los planes que ya estén en la nube, pero no importa planes faltantes; solicita recuperación asistida para esos registros.');}
     const UU=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,ids=new Set(o.pacientes.map(x=>x&&x.id));
     if([...o.pacientes,...o.antecedentes,...o.consultas].some(x=>!x||!UU.test(x.id||'')))throw new Error('Hay registros sin identificador válido.');
     if(ids.size!==o.pacientes.length)throw new Error('Hay pacientes repetidos en el archivo.');
@@ -1022,3 +1053,4 @@ init();
 </script>
 </body>
 </html>
+
