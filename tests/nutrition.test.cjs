@@ -1,6 +1,9 @@
 const assert=require('node:assert/strict');
 const m=require('../public/nutrition.js'),catalog=require('../public/nutrition-catalog.json');
 const fixture={saved:true,ozempic:true,name:'PACIENTE FICTICIO',birth:'1986-01-01',age:40,sex:'Masculino',weight:92,height:170,activity:'ligera',measureConfirmed:true,allergyMode:'yes',allergens:['huevo'],excluded:[],allergyChecked:true,screen:'standard',context:'Valoración ficticia',energy:2200,proteinMin:90,proteinMax:145,fiberMin:22,fiberMax:45,targetsConfirmed:true,foodsConfirmed:true,time:['07:00','10:00','13:00','16:00','19:00'],selected:catalog.alimentos.filter(f=>m.initial(f)||['ACEITE_OLIVA','YOGUR','LECHE'].includes(f.identidad)).map(f=>f.fdc_id)};
+assert.deepEqual(m.suggestAllergies('Alergia al huevo; tilapia; medicamento X',catalog),{allergens:['huevo'],excluded:['TILAPIA'],unresolved:['medicamento X']});
+assert.deepEqual(m.suggestAllergies('No alergia a huevo',catalog),{allergens:[],excluded:[],unresolved:['No alergia a huevo']});
+assert.deepEqual(m.suggestAllergies('mariscos, lácteos',catalog),{allergens:['crustaceo','molusco','leche'],excluded:[],unresolved:[]});
 assert(m.validate(fixture).ok);
 for(const [prop,value] of [['weight',''],['height',''],['activity',''],['allergyChecked',false],['energy',''],['proteinMin',''],['fiberMax',''],['screen','special'],['age',16],['ozempic',false]])assert(!m.validate({...fixture,[prop]:value}).ok,prop);
 assert(!m.validate({...fixture,energy:800}).ok);
