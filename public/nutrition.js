@@ -12,6 +12,30 @@ const times=['07:00','10:00','13:00','16:00','19:00'];
 const names=['Desayuno','Media mañana','Almuerzo','Media tarde','Cena'];
 const age=(birth,now=new Date())=>{const b=new Date(birth+'T12:00:00');if(!birth||!Number.isFinite(+b)||b>now)return NaN;let a=now.getFullYear()-b.getFullYear();if(now.getMonth()<b.getMonth()||now.getMonth()===b.getMonth()&&now.getDate()<b.getDate())a--;return a};
 const nutrient=(f,k)=>Number.isFinite(f.nutrientes_por_100g?.[k])?f.nutrientes_por_100g[k]:null;
+// Suggestions only: literal matches never replace professional reconciliation.
+function suggestAllergies(history,catalog){
+ const allergens=new Set(),excluded=new Set(),unresolved=[];
+ const lookup={
+  huevo:['huevo'],huevos:['huevo'],leche:['leche'],lacteos:['leche'],'leche y lacteos':['leche'],
+  pescado:['pescado'],pescados:['pescado'],mariscos:['crustaceo','molusco'],crustaceos:['crustaceo'],crustaceo:['crustaceo'],moluscos:['molusco'],molusco:['molusco'],
+  trigo:['trigo'],gluten:['gluten'],celiaquia:['gluten'],mani:['mani'],cacahuate:['mani'],cacahuetes:['mani'],'frutos secos':['frutos_secos'],
+  soya:['soya'],soja:['soya'],sesamo:['sesamo'],ajonjoli:['sesamo'],lupino:['lupino'],chocho:['lupino'],apio:['apio']
+ };
+ const ids=new Map();
+ for(const f of catalog.alimentos){
+  const key=norm(f.identidad.replace(/_/g,' '));ids.set(key,f.identidad);
+ }
+ // Match singular catalog names or common Ecuadorian synonyms; no substring inference.
+ ids.set('platano verde','VERDE');ids.set('platano maduro','MADURO');ids.set('banana','BANANO');ids.set('pechuga de pollo','POLLO');ids.set('fresa','FRUTILLA');ids.set('frejoles','FREJOL');
+ for(const part of String(history??'').split(/[,;\n]+/)){
+  const t=norm(part).replace(/^(?:alergias?\s*(?:alimentarias?)?\s*:\s*|alergias?\s+a(?:l)?\s+|alergic[oa]\s+a(?:l)?\s+|intolerancia\s+a(?:l)?\s+)/,'').trim().replace(/^(?:el|la|los|las)\s+/,'').replace(/\.$/,'');
+  if(!t)continue;
+  if(Object.hasOwn(lookup,t))for(const a of lookup[t])allergens.add(a);
+  else if(ids.has(t))excluded.add(ids.get(t));
+  else unresolved.push(part.trim());
+ }
+ return {allergens:[...allergens],excluded:[...excluded],unresolved};
+}
 function validate(v){
  const missing=[],blocked=[];
  if(!v.saved)missing.push('Guardar primero la ficha del paciente');
@@ -168,7 +192,7 @@ function open(opts){
  (async()=>{
  const catalog=await loadCatalog();if(!dialog.open)return;
  const vit=r.cons?.find(c=>c.signos_vitales?.peso&&c.signos_vitales?.talla),v=vit?.signos_vitales||{};
- const hist=String(r.ant?.alergias||'').trim();const selected=new Set(catalog.alimentos.filter(initial).map(f=>f.fdc_id));let plan=null,approved=false;
+ const hist=String(r.ant?.alergias||'').trim();const suggestions=suggestAllergies(hist,catalog);const selected=new Set(catalog.alimentos.filter(initial).map(f=>f.fdc_id));let plan=null,approved=false;
  const options=(arr)=>'<option value="">Seleccionar</option>'+arr.map(([x,y])=>'<option value="'+esc(x)+'">'+esc(y)+'</option>').join('');
  const field=(id,label,val='',type='text')=>'<div><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" value="'+esc(val)+'" '+(type==='number'?'step="any"':'')+'></div>';
  const check=(id,text)=>'<label class="nut-check"><input id="'+id+'" type="checkbox"> '+text+'</label>';
@@ -176,10 +200,14 @@ function open(opts){
  dialog.innerHTML='<div class="nut-head"><h3>Plan nutricional · Ozempic</h3><button class="s" data-close>Cerrar</button></div><p>'+esc([d.nombres,d.apellidos].join(' '))+' · '+(Number.isFinite(age(d.fecha_nacimiento))?age(d.fecha_nacimiento)+' años':'Edad pendiente')+' · '+esc(d.sexo||'Sexo pendiente')+'</p><div class="warn" id="nut-status" role="status" aria-live="polite"></div>'+
  '<h3>1. Datos y valoración</h3><div class="g">'+field('nut-weight','Peso actual (kg)',v.peso||'','number')+field('nut-height','Talla actual (cm)',v.talla||'','number')+'<div><label for="nut-act">Actividad física</label><select id="nut-act">'+options([['sedentaria','Sedentaria'],['ligera','Ligera'],['moderada','Moderada'],['alta','Alta']])+'</select></div><div><label>IMC (automático)</label><output id="nut-bmi">—</output></div></div><small>'+(vit?'Medidas de consulta del '+esc(new Date(vit.fecha).toLocaleDateString('es-EC'))+'. Confirma si están actualizadas.':'No hay consulta con ambas medidas; ingrésalas para esta valoración.')+'</small>'+check('nut-measures','Confirmo medidas actuales')+
  '<label for="nut-screen">Valoración clínica</label><select id="nut-screen">'+options([['standard','Adulto evaluado, sin condición que impida plan estándar'],['special','Embarazo/lactancia, condición compleja, riesgo nutricional o intolerancia importante']])+'</select><small>Revisar comorbilidades, función renal, medicación (insulina/sulfonilureas), síntomas digestivos, hidratación y riesgo nutricional.</small><label for="nut-context">Resumen clínico y preferencias (uso interno)</label><textarea id="nut-context" rows="2"></textarea>'+
- '<h3>2. Alergias e intolerancias</h3><div class="card"><b>Historia registrada:</b> '+esc(hist||'Sin texto registrado (no equivale a ausencia de alergias)')+'</div><label for="nut-allergy">Estado de alergias alimentarias</label><select id="nut-allergy">'+options([['none','Sin alergias alimentarias conocidas, comprobado'],['yes','Con alergias o exclusiones confirmadas']])+'</select><div id="nut-allergen-list" class="nut-tags">'+Object.entries(alias).map(([k,l])=>'<label class="nut-check"><input type="checkbox" data-allergen="'+k+'"> '+l+'</label>').join('')+'</div><label for="nut-excluded">Excluir identidades específicas (Ctrl/Cmd o selección múltiple)</label><select multiple id="nut-excluded" size="5">'+[...new Map(catalog.alimentos.map(f=>[f.identidad,f.nombre_es]))].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('')+'</select>'+check('nut-allergy-checked','Concilié el texto de alergias y confirmé ingredientes, derivados, trazas y exclusiones. Las alergias no representadas requieren planificación externa.')+
+ '<h3>2. Alergias e intolerancias</h3><div class="card"><b>Historia registrada:</b> '+esc(hist||'Sin texto registrado (no equivale a ausencia de alergias)')+'</div><p id="nut-suggestions" class="nut-muted"></p><label for="nut-allergy">Estado de alergias alimentarias</label><select id="nut-allergy">'+options([['none','Sin alergias alimentarias conocidas, comprobado'],['yes','Con alergias o exclusiones confirmadas']])+'</select><div id="nut-allergen-list" class="nut-tags">'+Object.entries(alias).map(([k,l])=>'<label class="nut-check"><input type="checkbox" data-allergen="'+k+'"> '+l+'</label>').join('')+'</div><label for="nut-excluded">Excluir identidades específicas (Ctrl/Cmd o selección múltiple)</label><select multiple id="nut-excluded" size="5">'+[...new Map(catalog.alimentos.map(f=>[f.identidad,f.nombre_es]))].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('')+'</select>'+check('nut-allergy-checked','Concilié el texto de alergias y confirmé ingredientes, derivados, trazas y exclusiones. Las alergias no representadas requieren planificación externa.')+
  '<h3>3. Objetivos nutricionales aprobados</h3><p class="nut-muted">Indica objetivos clínicos establecidos para esta persona. El módulo ajustará gramos a esos objetivos; no prescribe un déficit ni una dosis de semaglutida.</p><div class="g">'+field('nut-energy','Energía aprobada (kcal/día)','','number')+field('nut-pmin','Proteína mínima (g/día)','','number')+field('nut-pmax','Proteína máxima (g/día)','','number')+field('nut-fiber','Fibra mínima (g/día)','','number')+field('nut-fibermax','Fibra máxima (g/día)','','number')+'</div>'+check('nut-targets','Confirmo que los objetivos son suficientes y están individualizados; revisaré carbohidratos, grasas, micronutrientes y tolerancia antes de emitir.')+
  '<h3>4. Alimentos confirmados y horarios</h3><p class="nut-muted">Se proponen alimentos simples. Los genéricos de etiqueta deben confirmarse individualmente; ante alergias, los productos ambiguos se excluyen; confirma explícitamente la etiqueta real de los restantes. Los alimentos locales sin composición confirmada no se usan.</p><div id="nut-foods">'+groupBy.map(g=>'<details><summary>'+groups[g]+'</summary><div class="nut-tags">'+catalog.alimentos.filter(f=>f.grupo===g&&['directo','etiqueta'].includes(f.revision_ingredientes)&&keys.every(k=>nutrient(f,k)!==null)).map(f=>'<label class="nut-check"><input type="checkbox" data-food="'+f.fdc_id+'" '+(selected.has(f.fdc_id)?'checked':'')+'> '+esc(f.nombre_es)+(f.revision_ingredientes==='etiqueta'?' · comprobar etiqueta':'')+'</label>').join('')+'</div></details>').join('')+'</div>'+check('nut-foods-checked','Confirmo que los alimentos seleccionados, preparación y porciones son adecuados y disponibles para este paciente.')+'<div class="g">'+times.map((t,i)=>field('nut-time-'+i,names[i],t,'time')).join('')+'</div><div class="row"><button id="nut-generate" disabled>Generar borrador de 30 días</button></div><div id="nut-review"></div><h3 style="margin-top:16px">Planes emitidos</h3><div id="nut-saved">Cargando…</div>';
  const q=s=>dialog.querySelector(s);
+ if(suggestions.allergens.length||suggestions.excluded.length)q('#nut-allergy').value='yes';
+ for(const input of dialog.querySelectorAll('[data-allergen]'))input.checked=suggestions.allergens.includes(input.dataset.allergen);
+ for(const opt of q('#nut-excluded').options)opt.selected=suggestions.excluded.includes(opt.value);
+ q('#nut-suggestions').textContent=(suggestions.allergens.length||suggestions.excluded.length?'Se han preseleccionado coincidencias literales de la historia. Confirma o corrige antes de generar. ':'No se detectaron coincidencias literales; verifica manualmente. ')+(suggestions.unresolved.length?'Texto pendiente de interpretar: '+suggestions.unresolved.join('; '):'');
  q('[data-close]').onclick=()=>dialog.close();
  const read=()=>({saved:!r.isNew,ozempic:!!r.d.ozempic,name:[r.d.nombres,r.d.apellidos].filter(Boolean).join(' ').trim(),birth:r.d.fecha_nacimiento,age:age(r.d.fecha_nacimiento),sex:r.d.sexo,weight:q('#nut-weight').value,height:q('#nut-height').value,activity:q('#nut-act').value,measureConfirmed:q('#nut-measures').checked,screen:q('#nut-screen').value,context:q('#nut-context').value,history:hist,allergyMode:q('#nut-allergy').value,allergens:[...dialog.querySelectorAll('[data-allergen]:checked')].map(x=>x.dataset.allergen),excluded:[...q('#nut-excluded').selectedOptions].map(x=>x.value),allergyChecked:q('#nut-allergy-checked').checked,energy:q('#nut-energy').value,proteinMin:q('#nut-pmin').value,proteinMax:q('#nut-pmax').value,fiberMin:q('#nut-fiber').value,fiberMax:q('#nut-fibermax').value,targetsConfirmed:q('#nut-targets').checked,foodsConfirmed:q('#nut-foods-checked').checked,time:times.map((_,i)=>q('#nut-time-'+i).value),selected:[...dialog.querySelectorAll('[data-food]:checked')].map(x=>Number(x.dataset.food))});
  const refresh=()=>{const val=read(),check=validate(val);const bmi=n(val.weight)/(n(val.height)/100)**2;q('#nut-bmi').textContent=Number.isFinite(bmi)&&bmi>0?round(bmi):'—';
@@ -194,7 +222,7 @@ function open(opts){
  refresh();saved();
  })().catch(e=>{if(dialog.open)dialog.innerHTML='<p class="warn">'+esc(e.message)+'</p><button class="s" data-close>Cerrar</button>';if(dialog.querySelector('[data-close]'))dialog.querySelector('[data-close]').onclick=()=>dialog.close()});
 }
-const api={validate,compatible,generate,pdfDefinition,initial,age,open};
+const api={suggestAllergies,validate,compatible,generate,pdfDefinition,initial,age,open};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 global.CondorNutrition=api;
 })(typeof window!=='undefined'?window:globalThis);
