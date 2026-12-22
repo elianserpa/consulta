@@ -15,6 +15,47 @@ function specification(row){
  const concentration=/\d/.test(strength)?strength:(String(row.principio_activo||'').match(/\b\d+(?:[.,]\d+)?\s*%/)?.[0]||'');
  return {forma:form,concentracion:concentration,via:hit?.[2]||'',unidad:hit?.[3]||'',envase:''};
 }
+function isMarimer(m){return /^marimer(?:\s|$)/.test(norm(m.medicamento))&&!/baby|hiperton|monodosis|ampolla/.test(norm(m.medicamento))&&(/liquido nasal|isoton|spray nasal/.test(norm(m.medicamento))||norm(m.medicamento)==='marimer')&&(!m.principio_activo||/0[.,]9\s*%|isoton/.test(norm(m.principio_activo)))}
+function applyCatalog(m,row){
+ const spec=specification(row);
+ const mar=isMarimer({...m,principio_activo:row.principio_activo||m.principio_activo});
+ return {...m,principio_activo:row.principio_activo||m.principio_activo||'',forma:spec.forma||m.forma||'',concentracion:spec.concentracion||m.concentracion||'',unidad_forma:spec.unidad||m.unidad_forma||'',via:m.via||spec.via||'',envase:m.envase||spec.envase||(mar?'100 mL':'')};
+}
+function prepare(input){
+ const m={...input};const raw=String(m.medicamento||'');
+ // A legacy label retains its actual presentation; never guess an unlabelled strength.
+ if(!m.unidad_forma||!m.concentracion||!m.forma){
+  const tail=raw.match(/\d.*$/)?.[0];
+  if(tail){const spec=specification({presentacion:tail});m.forma=m.forma||spec.forma;m.concentracion=m.concentracion||spec.concentracion;m.unidad_forma=m.unidad_forma||spec.unidad;m.via=m.via||spec.via;}
+ }
+ if(isMarimer(m)){m.via=m.via||'Nasal';m.envase=m.envase||'100 mL';}
+ const clinicalText=x=>norm(x).replace(/\bc\s*\/\s*(?=\d)/g,'cada ').replace(/\b(\d+(?:[.,]\d+|\/\d+)?)\s*(?:tab|tabs)\.?(?=\s|$|[;,])/g,'$1 tabletas').replace(/\b(\d+(?:[.,]\d+|\/\d+)?)\s*(?:cap|caps)\.?(?=\s|$|[;,])/g,'$1 capsulas');const f=clinicalText(m.frecuencia),d=clinicalText(m.duracion),i=clinicalText(m.indicaciones),explicit=clinicalText(m.dosis);if(explicit)m.dosis=explicit;
+ // Extract only an unambiguous, fixed schedule from the clinician's text.
+ const text=[f,d,i].filter(Boolean).join(' ');
+ const tricky=/\b(?:si|segun|prn|rescate|altern[ao]|a demanda|hasta|aumentar|disminuir|luego|despues|inicialmente|maximo|titulacion)\b/.test(text);
+ if(tricky&&!m.cantidad_manual)return {...m,frecuencia:'Pauta variable'};
+ const fs=[...text.matchAll(/\bcada\s+(\d+)\s*(?:horas?|h)\b/g)].map(x=>'cada '+x[1]+' horas');
+ const ds=[...text.matchAll(/\b(?:por|durante|x)\s*(\d+)\s*(dias?|semanas?|horas?|d)\b/g)].map(x=>x[1]+' '+(x[2]==='d'?'dias':x[2]));
+ if(!/^cada \d+ horas?$|^(?:una|dos|tres|cuatro|[1-9]) (?:vez|veces) al dia$|^dosis unica$/.test(f)){
+  if(new Set(fs).size===1)m.frecuencia=fs[0];
+  else if(!f&&/\bdosis unica\b/.test(text))m.frecuencia='dosis única';
+  else if(!f){const times=[...text.matchAll(/\b(una|dos|tres|cuatro|[1-9]) (?:vez|veces) al dia\b/g)].map(x=>x[0]);if(new Set(times).size===1)m.frecuencia=times[0];}
+ }
+ if(new Set(fs).size>1||new Set(ds).size>1||(/^\d+ (?:dia|dias|semana|semanas|hora|horas)$/.test(d)&&ds.length&&!ds.includes(d)))return {...m,frecuencia:'Pauta variable'};
+ if(!/^\d+ (?:dia|dias|semana|semanas|hora|horas)$/.test(d)){
+  const simple=d.match(/^\s*(\d+)\s*(d|dias?|sem|semanas?|h|horas?)$/);
+  if(simple)m.duracion=simple[1]+' '+({d:'días',sem:'semanas',h:'horas'}[simple[2]]||simple[2]);
+  else if(new Set(ds).size===1)m.duracion=ds[0];
+ }
+ if(!explicit){
+  const doseText=[f,i].join('; ');const doses=[...doseText.matchAll(/(?:^|;\s*|\b(?:tomar|tome|administrar|aplicar)\s+)(\d+(?:[.,]\d+|\/\d+)?)\s*(tabletas?|pastillas?|comprimidos?|capsulas?|sobres?|ml|mg|mcg|g)\b/g)].map(x=>x[1]+' '+x[2]);
+  // A number immediately before “cada” is a dose only for a known discrete form.
+  const discrete=['tabletas','comprimidos','cápsulas','unidades'].includes(m.unidad_forma);
+  if(discrete){for(const x of doseText.matchAll(/(?:^|;\s*|\b(?:tomar|tome|administrar)\s+)(\d+(?:[.,]\d+|\/\d+)?)\s+cada\s+\d+/g))doses.push(x[1]+' '+m.unidad_forma);}
+  if(new Set(doses).size===1)m.dosis=doses[0];
+ }else if(/^\d+(?:[.,]\d+|\/\d+)?$/.test(explicit)&&['tabletas','comprimidos','cápsulas','unidades'].includes(m.unidad_forma))m.dosis=explicit+' '+m.unidad_forma;
+ return m;
+}
 function doseFromStrength(m){
  const a=norm(m.dosis).match(/^(\d+(?:[.,]\d+)?)\s*(mcg|mg|g)$/),b=norm(m.concentracion).match(/^(\d+(?:[.,]\d+)?)\s*(mcg|mg|g)$/);
  const unit=String(m.unidad_forma||'');
@@ -54,15 +95,17 @@ function automatic(m){
  return result(Math.ceil(total-1e-10),dose.unit,total+' '+dose.unit+' de consumo total');
 }
 function result(n,unit,detail){return Number.isSafeInteger(n)&&n>0&&n<1000000?{ok:true,n,unit,detail}:fail('Cantidad fuera del intervalo admitido; revisa los datos.')}
-function quantity(m){
- const auto=automatic(m);
+function quantity(input){
+ const m=prepare(input),auto=automatic(m);
+ if(!String(m.cantidad_manual||'').trim()&&isMarimer(m)&&!auto.ok)return {...result(1,'frascos','1 frasco comercial (cantidad inicial indicada por el prescriptor; no estima pulverizaciones)'),commercial:true};
  if(!String(m.cantidad_manual||'').trim())return auto;
  const manual=parse(m.cantidad_manual);
  if(!manual||!Number.isInteger(manual.n)||['g','mL'].includes(manual.unit))return fail('Cantidad manual: número entero y unidad de dispensación (p. ej. 2 frascos).');
  if(auto.ok&&manual.unit===auto.unit&&manual.n<auto.n)return fail('La cantidad manual es menor que la necesaria según la pauta.');
  return {...result(manual.n,manual.unit,'Cantidad manual confirmada por el prescriptor'+(auto.ok?' · cálculo de referencia: '+auto.n+' '+auto.unit:'')),manual:true};
 }
+function suggestQuantity(input){const m=prepare(input);if(m.dosis||!['tabletas','comprimidos','cápsulas','unidades'].includes(m.unidad_forma))return null;const q=automatic({...m,dosis:'1 '+m.unidad_forma});return q.ok?q:null}
 const singular={'tabletas':'tableta','comprimidos':'comprimido','cápsulas':'cápsula','sobres':'sobre','supositorios':'supositorio','ampollas':'ampolla','frascos':'frasco','tubos':'tubo','cajas':'caja','unidades':'unidad','inhaladores':'inhalador'};
 function label(q,words){const u=q.n===1?singular[q.unit]||q.unit:q.unit;let w=words(q.n);const fem=['tabletas','cápsulas','ampollas','cajas','unidades'].includes(q.unit);w=fem?w.replace(/veintiuno$/,'veintiuna').replace(/uno$/,'una').replace(/(dosc|tresc|cuatroc|quin|seisc|setec|ochoc|novec)ientos/g,'$1ientas'):w.replace(/veintiuno$/,'veintiún').replace(/uno$/,'un');return q.n+' ('+w+') '+u}
-const api={quantity,label,specification};if(typeof module!=='undefined'&&module.exports)module.exports=api;global.CondorPrescription=api;
+const api={quantity,label,specification,applyCatalog,prepare,suggestQuantity};if(typeof module!=='undefined'&&module.exports)module.exports=api;global.CondorPrescription=api;
 })(typeof window!=='undefined'?window:globalThis);
