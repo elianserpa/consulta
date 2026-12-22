@@ -339,9 +339,13 @@ function renderCons(r){
     const{error}=await sb.from('consultas').delete().eq('id',id);if(error){status('Error al guardar','err');return alert(error.message)}
     r.cons=r.cons.filter(x=>x.id!==id);scheduleAutoBackup();status('Consulta eliminada','ok');renderCons(r)};
 }
-const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Tratamiento / medicamento y presentación'],['principio_activo','DCI / principio activo'],['forma','Forma farmacéutica'],['concentracion','Concentración (por unidad o volumen)'],['unidad_forma','Unidad farmacéutica (p. ej. tabletas)'],['dosis','Dosis por toma (ej. 1 tableta o 5 mL)'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración (ej. 3 días)'],['envase','Contenido envase (ej. 100 mL o 30 g)'],['cantidad_manual','Cantidad manual (si necesario, ej. 2 tubos)'],['indicaciones','Indicaciones']]};
-const rowH=(kind,v)=>{v=v||{};return `<div class="rw">${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button>${kind==='med'?'<output class="rx-quantity" aria-live="polite" style="grid-column:1/-1;font-size:12px;color:var(--mu)"></output>':''}</div>`};
- function refreshRxQuantities(){for(const row of document.querySelectorAll('#meds .rw')){const m=Object.fromEntries([...row.querySelectorAll('input[data-f]')].map(i=>[i.dataset.f,i.value]));const q=CondorPrescription.quantity(m);row.querySelector('.rx-quantity').textContent=q.ok?'Dispensación: '+CondorPrescription.label(q,nw)+' · '+q.detail:'Cantidad pendiente: '+q.reason}}
+const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Medicamento'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración'],['indicaciones','Indicaciones']]};
+const RX_META=['principio_activo','forma','concentracion','unidad_forma'];
+const rxRowData=row=>Object.fromEntries([...row.querySelectorAll('input[data-f]')].map(i=>[i.dataset.f,i.value.trim()]));
+const rowH=(kind,v)=>{v=v||{};return `<div class="rw">${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button>${kind==='med'?RX_META.map(k=>`<input type="hidden" data-f="${k}" value="${esc(v[k])}">`).join('')+`<div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><output class="rx-quantity" aria-live="polite" style="font-size:12px;color:var(--mu)"></output><details style="font-size:12px"><summary style="cursor:pointer">Ajustar cantidad (opcional)</summary><div class="g" style="margin:6px 0"><input data-f="cantidad_manual" aria-label="Cantidad de dispensación" placeholder="Ej. 2 frascos" value="${esc(v.cantidad_manual)}"><input data-f="dosis" aria-label="Dosis por toma" placeholder="Dosis por toma, si hace falta" value="${esc(v.dosis)}"><input data-f="envase" aria-label="Contenido del envase" placeholder="Contenido del envase (mL o g)" value="${esc(v.envase)}"></div></details></div>`:''}</div>`};
+function refreshRxQuantities(){for(const row of document.querySelectorAll('#meds .rw')){const m=rxRowData(row),q=CondorPrescription.quantity(m);row.querySelector('.rx-quantity').textContent=!m.medicamento?'':q.ok?'Dispensación: '+CondorPrescription.label(q,nw)+(q.commercial?' · presentación comercial':''):'Cantidad por confirmar (opcional)'}}
+function fillRxCatalog(row,x){const m=CondorPrescription.applyCatalog(rxRowData(row),x);for(const k of [...RX_META,'via','envase']){const el=row.querySelector('[data-f='+k+']');if(el)el.value=m[k]||'';}refreshRxQuantities()}
+async function hydrateRx(m){if(!m.medicamento||m.unidad_forma&&m.concentracion)return m;try{const candidates=await catalogCandidates('med',m.medicamento,100);const key=catalogKey(m.medicamento);const exact=candidates.filter(x=>catalogKey(medLabel(x))===key);const named=candidates.filter(x=>catalogKey(x.nombre)===key);const matched=exact.length===1?exact[0]:exact.length===0&&named.length===1?named[0]:null;return matched?CondorPrescription.applyCatalog(m,matched):m}catch(e){return m}}
  function editC(r,c){
   const nw=!c;c=c||{fecha:new Date().toISOString(),signos_vitales:{},diagnosticos:[],medicacion:[]};const v=c.signos_vitales||{};const exl=(c.examenes_solicitados||'').split('\n').map(z=>z.trim()).filter(Boolean);
   const t=(k,l,n=2)=>`<div><label for="c_${k}">${l}</label><textarea id="c_${k}" rows="${n}">${esc(c[k])}</textarea></div>`;
@@ -361,7 +365,8 @@ const rowH=(kind,v)=>{v=v||{};return `<div class="rw">${RF[kind].map(([k,l])=>`<
   <datalist id="dl_via">${VIAS.map(x=>`<option value="${x}">`).join('')}</datalist><datalist id="dl_frec">${FREC.map(x=>`<option value="${x}">`).join('')}</datalist>
   <div class="row"><button id="sc">Guardar consulta</button><button class="s" id="cc">Cancelar</button></div></div>`;
   const box=$('#ced');dirtyC=false;loadStudyCatalog().catch(()=>{});
-  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);if(e.target.matches('#meds [data-f=medicamento]')){const row=e.target.closest('.rw');for(const k of ['principio_activo','forma','concentracion','unidad_forma','envase','via','cantidad_manual'])row.querySelector('[data-f='+k+']').value='';}const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d);refreshRxQuantities()};updateLiveVitals(r.d);refreshRxQuantities();
+  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);if(e.target.matches('#meds [data-f=medicamento]')){const row=e.target.closest('.rw');for(const k of [...RX_META,'envase','cantidad_manual'])row.querySelector('[data-f='+k+']').value='';}const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d);refreshRxQuantities()};updateLiveVitals(r.d);refreshRxQuantities();
+  for(const row of box.querySelectorAll('#meds .rw')){const original=rxRowData(row);hydrateRx(original).then(m=>{if(row.isConnected&&rxRowData(row).medicamento===original.medicamento){for(const k of [...RX_META,'via','envase']){const el=row.querySelector('[data-f='+k+']');if(el&&!el.value)el.value=m[k]||'';}refreshRxQuantities()}})}
   box.onclick=e=>{const x=e.target;if(x.dataset.rm!==undefined){x.closest('.rw').remove();dirtyC=true}else if(x.id==='adx')$('#dxs').insertAdjacentHTML('beforeend',rowH('dx'));else if(x.id==='amd'){$('#meds').insertAdjacentHTML('beforeend',rowH('med'));refreshRxQuantities()}else if(x.id==='aex')$('#exs').insertAdjacentHTML('beforeend',rowH('ex'))};
   $('#cc').onclick=()=>{hideSug();if(dirtyC&&!confirm('¿Descartar los cambios de la consulta?'))return;dirtyC=false;status('');box.innerHTML=''};
   $('#sc').onclick=async()=>{
@@ -503,20 +508,22 @@ async function htmlPdfBlob(h){
  }
  async function recipePdfBlob(r,c){
    const pdf=await loadPdfMake(),logo=await logoAsDataUrl(),d=r.d;
-   const meds=(c.medicacion||[]).filter(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones);
+   const meds=await Promise.all((c.medicacion||[]).filter(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones).map(hydrateRx));
    const upper=x=>String(x??'').toLocaleUpperCase('es-EC');
    const lines=(label,value)=>({text:[{text:upper(label)+': ',bold:true},upper(value)],margin:[0,0,0,2]});
    const left=[{text:'DISPENSACIÓN · FARMACIA',style:'rxHeading'}],right=[{text:'INDICACIONES · PACIENTE',style:'rxHeading'}];
-   const missing=[];
-   for(const [i,m] of meds.entries()){
-     const q=CondorPrescription.quantity(m),name=[m.principio_activo,m.medicamento].filter(Boolean).filter((v,i,a)=>i===0||v.toLowerCase()!==a[0].toLowerCase()).join(' · ');
-     if(!m.medicamento||!m.dosis||!m.via||!m.frecuencia||(!m.duracion&&!/^dosis [úu]nica$/i.test(m.frecuencia.trim()))||!q.ok)missing.push((m.medicamento||'Medicamento '+(i+1))+': '+(!q.ok?q.reason:'Completa nombre, dosis, vía, frecuencia y duración.'));
-     left.push({text:(i+1)+'. '+upper(name),style:'rxMed'},lines('Cantidad',q.ok?CondorPrescription.label(q,nw):'Pendiente'));
-     if(m.forma)left.push(lines('Forma',m.forma));if(m.concentracion)left.push(lines('Concentración',m.concentracion));if(m.envase)left.push(lines('Envase',m.envase));
-     right.push({text:(i+1)+'. '+upper(name),style:'rxMed'}, {text:[{text:'DOSIS: ',bold:true},upper(m.dosis),{text:'   VÍA: ',bold:true},upper(m.via),{text:'   FRECUENCIA: ',bold:true},upper(m.frecuencia),{text:'   DURACIÓN: ',bold:true},upper(m.duracion||'Dosis única')],margin:[0,0,0,2]});
+   for(const [i,raw] of meds.entries()){
+     const m=CondorPrescription.prepare(raw);let q=CondorPrescription.quantity(raw);
+     if(!q.ok){const suggestion=CondorPrescription.suggestQuantity(raw);const answer=prompt('Cantidad de dispensación para '+(raw.medicamento||'medicamento')+' (ej. 9 tabletas o 1 frasco). '+(suggestion?'Si la pauta es de una unidad por toma: '+CondorPrescription.label(suggestion,nw)+'. ':'')+'Si la dejas vacía, puedes completarla a mano antes de firmar.','');if(answer===null)throw Error('Impresión cancelada.');if(answer.trim()){q=CondorPrescription.quantity({...raw,cantidad_manual:answer});if(!q.ok)throw Error(q.reason)}}
+     const name=[m.principio_activo,m.medicamento].filter(Boolean).filter((v,i,a)=>i===0||v.toLowerCase()!==a[0].toLowerCase()).join(' · ');
+     left.push({text:(i+1)+'. '+upper(name),style:'rxMed'},lines('Cantidad',q.ok?CondorPrescription.label(q,nw):'________________ (completar antes de firmar)'));
+     if(m.envase)left.push(lines('Envase',m.envase));
+     right.push({text:(i+1)+'. '+upper(name),style:'rxMed'});
+     // Preserve original instructions; do not print inferred or missing clinical instructions as a new prescription.
+     const info=[['Dosis',raw.dosis],['Vía',raw.via||m.via],['Frecuencia',raw.frecuencia],['Duración',raw.duracion]].filter(([,v])=>String(v||'').trim());
+     if(info.length)right.push({text:info.flatMap(([k,v])=>[{text:upper(k)+': ',bold:true},upper(v)+'   ']),margin:[0,0,0,2]});
      if(m.indicaciones)right.push(lines('Indicaciones',m.indicaciones));
    }
-   if(missing.length)throw Error('Edita la consulta antes de imprimir:\n'+missing.join('\n'));
    if(!meds.length)left.push({text:'SIN MEDICAMENTOS PARA DISPENSAR.'});
    if(c.tratamiento)right.push(lines('Tratamiento complementario',c.tratamiento));
    if(c.indicaciones)right.push(lines('Indicaciones generales',c.indicaciones));
@@ -748,7 +755,7 @@ function catalogDecision(el,k,unverified=false){
       if(finished)return;finished=true;
       dl.oncancel=null;dl.onclose=null;dl.close();
       if(el.isConnected&&(decision==='saved'||decision==='once')){
-        if(row)el.value=k==='med'?medLabel(row):row.nombre;
+        if(row){el.value=k==='med'?medLabel(row):row.nombre;if(k==='med')fillRxCatalog(el.closest('.rw'),row);}
         el.dataset.catalogDecision=catalogKey(el.value);
         dirtyC=true;status(decision==='saved'?'Añadido al catálogo · consulta sin guardar':'Solo esta consulta · cambios sin guardar');
       }
@@ -777,14 +784,14 @@ async function ensureCatalogChoices(box){
     if(!box.isConnected||!el.isConnected)return false;
     const val=el.value.trim(),key=catalogKey(val);
     if(!key||key===catalogKey(el.dataset.original)||key===el.dataset.catalogDecision)continue;
-    const k=el.dataset.sg;let known=false,unverified=false;
+    const k=el.dataset.sg;let known=false,unverified=false,candidates=[];
     try{
       // Los exámenes están paginados en memoria; medicamentos se verifican contra la búsqueda de Supabase.
-      const candidates=await catalogCandidates(k,val,k==='ex'?10000:1000);
+      candidates=await catalogCandidates(k,val,k==='ex'?10000:1000);
       known=knownCatalogItem(k,candidates,val);
     }catch(e){unverified=true}
     if(!el.isConnected||catalogKey(el.value)!==key)return false;
-    if(known){el.dataset.catalogDecision=key;continue}
+    if(known){if(k==='med'){const match=candidates.filter(x=>catalogKey(medLabel(x))===key);const named=candidates.filter(x=>catalogKey(x.nombre)===key);if(match.length===1)fillRxCatalog(el.closest('.rw'),match[0]);else if(!match.length&&named.length===1)fillRxCatalog(el.closest('.rw'),named[0]);}el.dataset.catalogDecision=key;continue}
     if(await catalogDecision(el,k,unverified)==='edit'){el.focus();return false}
   }
   return true;
@@ -827,7 +834,7 @@ function showSug(el,rows,k){
 function pickSug(i){
   const x=sg.items[i],el=sg.el;if(!x||!el)return;
   if(sg.kind==='cie'){const w=el.closest('.rw').querySelectorAll('input');w[0].value=x.codigo;w[1].value=x.descripcion}
-  else{el.value=sg.kind==='med'?medLabel(x):x.nombre;el.dataset.catalogDecision=catalogKey(el.value);if(sg.kind==='med'){const dci=el.closest('.rw').querySelector('[data-f=principio_activo]');if(dci)dci.value=x.principio_activo||'';const row=el.closest('.rw'),spec=CondorPrescription.specification(x);for(const [key,val] of Object.entries({forma:spec.forma,concentracion:spec.concentracion,unidad_forma:spec.unidad,via:spec.via,envase:spec.envase})){const input=row.querySelector('[data-f='+key+']');if(input)input.value=val;}row.querySelector('[data-f=cantidad_manual]').value='';row.querySelector('[data-f=dosis]').placeholder=spec.concentracion&&spec.unidad?'Dosis prescrita (por toma; '+spec.concentracion+' por unidad)':'Dosis prescrita por toma (ej. 5 mL)';refreshRxQuantities()}}
+  else{el.value=sg.kind==='med'?medLabel(x):x.nombre;el.dataset.catalogDecision=catalogKey(el.value);if(sg.kind==='med')fillRxCatalog(el.closest('.rw'),x)}
   hideSug();dirtyC=true;status('Cambios sin guardar');el.focus();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#sug'))hideSug()});
