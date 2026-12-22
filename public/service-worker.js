@@ -1,5 +1,5 @@
 /* CONDOR MEDICAL - cache only application resources; no clinical data. */
-const V='hc-v24-recetas-a4';
+const V='hc-v25-recetas-simples';
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const CORE=['./','index.html','growth-reference.js','nutrition.js','prescription.js','nutrition-catalog.json','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','logo-medico.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CORE).then(()=>c.add(new Request(LIB,{mode:'cors'})).catch(()=>{}))).then(()=>self.skipWaiting())));
