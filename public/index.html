@@ -137,6 +137,7 @@ body{background:#fff;color:#000}
 <div class="row"><button id="keepMine">Conservar mi versión</button><button class="s" id="keepDisk">Conservar la guardada</button></div></dialog>
 <script src="./growth-reference.js"></script>
 <script src="./nutrition.js"></script>
+<script src="./prescription.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -322,7 +323,7 @@ function idealWeightGuidance(patient,bmi,peso,talla){const m=ageMonths(patient);
 function updateLiveVitals(patient){const val=k=>$('#v_'+k)?.value||'';const bmi=vitalNumber(val('imc'));for(const k of ['imc','pa','fc','fr','spo2','temperatura']){const el=$('#live_'+k);if(!el)continue;const a=vitalAssessment(k,val(k),patient);el.innerHTML=a?`${a.html}<span>${esc(a.why)}</span>`:''}const g=$('#bmi_guidance');if(g)g.textContent=idealWeightGuidance(patient,bmi,vitalNumber(val('peso')),vitalNumber(val('talla')))}
 function consDL(c,patient){
   const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).join('\n');
-  const md=(c.medicacion||[]).map(m=>[m.medicamento,m.dosis,m.via,m.frecuencia,m.duracion].filter(Boolean).join(' · ')+(m.indicaciones?' ('+m.indicaciones+')':'')).join('\n');
+  const md=(c.medicacion||[]).map(m=>[m.medicamento,m.principio_activo,m.forma,m.concentracion,m.dosis,m.via,m.frecuencia,m.duracion].filter(Boolean).join(' · ')+(m.indicaciones?' ('+m.indicaciones+')':'')).join('\n');
   const rows=[['Motivo',c.motivo_consulta],['Enfermedad actual',c.enfermedad_actual],['Signos vitales',vit(c.signos_vitales,patient)],['Examen físico',c.examen_fisico],['Diagnósticos',dx],['Tratamiento',md],['Plan complementario',c.tratamiento],['Indicaciones',c.indicaciones],['Exámenes solicitados',c.examenes_solicitados],['Indicaciones del pedido',c.ordenes_observaciones],['Resultados',c.resultados],['Evolución',c.evolucion],['Observaciones',c.observaciones]].filter(x=>x[1]);
   return '<dl>'+rows.map(x=>`<dt class="${x[0]==='Examen físico'?'exam-title':''}">${x[0]==='Examen físico'?`<b>${x[0]}</b>`:x[0]}</dt><dd>${x[0]==='Signos vitales'?x[1]:esc(x[1])}</dd>`).join('')+'</dl>';
 }
@@ -338,9 +339,10 @@ function renderCons(r){
     const{error}=await sb.from('consultas').delete().eq('id',id);if(error){status('Error al guardar','err');return alert(error.message)}
     r.cons=r.cons.filter(x=>x.id!==id);scheduleAutoBackup();status('Consulta eliminada','ok');renderCons(r)};
 }
-const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Tratamiento / medicamento'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración'],['indicaciones','Indicaciones']]};
-const rowH=(kind,v)=>{v=v||{};return `<div class="rw" ${kind==='med'&&v.dosis?`data-legacy-dose="${esc(v.dosis)}"`:''}>${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button></div>`};
-function editC(r,c){
+const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Tratamiento / medicamento y presentación'],['principio_activo','DCI / principio activo'],['forma','Forma farmacéutica'],['concentracion','Concentración (por unidad o volumen)'],['unidad_forma','Unidad farmacéutica (p. ej. tabletas)'],['dosis','Dosis por toma (ej. 1 tableta o 5 mL)'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración (ej. 3 días)'],['envase','Contenido envase (ej. 100 mL o 30 g)'],['cantidad_manual','Cantidad manual (si necesario, ej. 2 tubos)'],['indicaciones','Indicaciones']]};
+const rowH=(kind,v)=>{v=v||{};return `<div class="rw">${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button>${kind==='med'?'<output class="rx-quantity" aria-live="polite" style="grid-column:1/-1;font-size:12px;color:var(--mu)"></output>':''}</div>`};
+ function refreshRxQuantities(){for(const row of document.querySelectorAll('#meds .rw')){const m=Object.fromEntries([...row.querySelectorAll('input[data-f]')].map(i=>[i.dataset.f,i.value]));const q=CondorPrescription.quantity(m);row.querySelector('.rx-quantity').textContent=q.ok?'Dispensación: '+CondorPrescription.label(q,nw)+' · '+q.detail:'Cantidad pendiente: '+q.reason}}
+ function editC(r,c){
   const nw=!c;c=c||{fecha:new Date().toISOString(),signos_vitales:{},diagnosticos:[],medicacion:[]};const v=c.signos_vitales||{};const exl=(c.examenes_solicitados||'').split('\n').map(z=>z.trim()).filter(Boolean);
   const t=(k,l,n=2)=>`<div><label for="c_${k}">${l}</label><textarea id="c_${k}" rows="${n}">${esc(c[k])}</textarea></div>`;
   const vi=(k,l,ty='number')=>`<div><label for="v_${k}">${l}</label><input id="v_${k}" type="${ty}" ${ty==='number'?'step="any" min="0"':''} value="${esc(v[k])}"><div class="vital-live" id="live_${k}" aria-live="polite"></div></div>`;
@@ -359,8 +361,8 @@ function editC(r,c){
   <datalist id="dl_via">${VIAS.map(x=>`<option value="${x}">`).join('')}</datalist><datalist id="dl_frec">${FREC.map(x=>`<option value="${x}">`).join('')}</datalist>
   <div class="row"><button id="sc">Guardar consulta</button><button class="s" id="cc">Cancelar</button></div></div>`;
   const box=$('#ced');dirtyC=false;loadStudyCatalog().catch(()=>{});
-  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d)};updateLiveVitals(r.d);
-  box.onclick=e=>{const x=e.target;if(x.dataset.rm!==undefined){x.closest('.rw').remove();dirtyC=true}else if(x.id==='adx')$('#dxs').insertAdjacentHTML('beforeend',rowH('dx'));else if(x.id==='amd')$('#meds').insertAdjacentHTML('beforeend',rowH('med'));else if(x.id==='aex')$('#exs').insertAdjacentHTML('beforeend',rowH('ex'))};
+  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);if(e.target.matches('#meds [data-f=medicamento]')){const row=e.target.closest('.rw');for(const k of ['principio_activo','forma','concentracion','unidad_forma','envase','via','cantidad_manual'])row.querySelector('[data-f='+k+']').value='';}const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d);refreshRxQuantities()};updateLiveVitals(r.d);refreshRxQuantities();
+  box.onclick=e=>{const x=e.target;if(x.dataset.rm!==undefined){x.closest('.rw').remove();dirtyC=true}else if(x.id==='adx')$('#dxs').insertAdjacentHTML('beforeend',rowH('dx'));else if(x.id==='amd'){$('#meds').insertAdjacentHTML('beforeend',rowH('med'));refreshRxQuantities()}else if(x.id==='aex')$('#exs').insertAdjacentHTML('beforeend',rowH('ex'))};
   $('#cc').onclick=()=>{hideSug();if(dirtyC&&!confirm('¿Descartar los cambios de la consulta?'))return;dirtyC=false;status('');box.innerHTML=''};
   $('#sc').onclick=async()=>{
     const saveButton=$('#sc');if(saveButton.disabled)return;
@@ -368,7 +370,7 @@ function editC(r,c){
     saveButton.disabled=true;hideSug();
     try{
     if(!await ensureCatalogChoices(box)||!saveButton.isConnected)return;
-    const rows=id=>[...$(id).querySelectorAll('.rw')].map(w=>{const o={};w.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim());if(id==='#meds'&&w.dataset.legacyDose)o.dosis=w.dataset.legacyDose;return o}).filter(o=>Object.values(o).some(Boolean));
+    const rows=id=>[...$(id).querySelectorAll('.rw')].map(w=>{const o={};w.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(o=>Object.values(o).some(Boolean));
     const o={paciente_id:r.d.id,updated_by:dev,fecha:new Date($('#c_fecha').value||Date.now()).toISOString(),motivo_consulta:$('#c_motivo_consulta').value.trim(),signos_vitales:{},diagnosticos:rows('#dxs'),medicacion:rows('#meds')};
     if(!o.motivo_consulta)return alert('Escribe el motivo de consulta.');
     VK.forEach(k=>{const x=$('#v_'+k).value.trim();if(x)o.signos_vitales[k]=x});TF.forEach(k=>{if($('#c_'+k))o[k]=$('#c_'+k).value;else if(k==='tratamiento')o[k]=c.tratamiento||''});o.examenes_solicitados=rows('#exs').map(z=>z.x).join('\n');o.ordenes_observaciones=$('#c_ordenes_observaciones').value.trim();
@@ -382,7 +384,7 @@ function printConsultation(r,c){
   const d=r.d;
   const patientExtra=[['Cédula / pasaporte',d.cedula],['Fecha de nacimiento',d.fecha_nacimiento?dmy(pd(d.fecha_nacimiento)):''],['Edad',d.fecha_nacimiento?edad(d.fecha_nacimiento):''],['Sexo',d.sexo],['Teléfono',d.telefono]].filter(x=>x[1]);
   const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).join('\n');
-  const meds=(c.medicacion||[]).map(m=>[m.medicamento,m.dosis,m.via,m.frecuencia,m.duracion,m.indicaciones].filter(Boolean).join(' · ')).join('\n');
+  const meds=(c.medicacion||[]).map(m=>[m.medicamento,m.principio_activo,m.forma,m.concentracion,m.dosis,m.via,m.frecuencia,m.duracion,m.indicaciones].filter(Boolean).join(' · ')).join('\n');
   const fields=[['Fecha y hora',fmt(c.fecha)],['Motivo de consulta',c.motivo_consulta],['Enfermedad actual',c.enfermedad_actual],['Signos vitales',vit(c.signos_vitales,d)],['Examen físico',c.examen_fisico],['Diagnósticos',dx],['Tratamiento',meds],['Plan complementario',c.tratamiento],['Indicaciones',c.indicaciones],['Exámenes solicitados',c.examenes_solicitados],['Indicaciones del pedido',c.ordenes_observaciones],['Resultados',c.resultados],['Evolución',c.evolucion],['Observaciones',c.observaciones]];
   const body=`<div class="doc-fields">${fields.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=='').map(([k,v])=>`<p><b>${esc(k)}:</b> ${k==='Signos vitales'?v.replace(/ · /g,' · '):docValue(v)}</p>`).join('')}</div>`;
   return docPrint(`${docHeader('CONSULTA MÉDICA','Fecha de consulta','CM',c.fecha,c.id)}${docSection('1. DATOS DEL PACIENTE',docPatientFields(d,patientExtra.slice(2)))}${docSection('2. DETALLE DE LA CONSULTA',body)}${docSection('3. PROFESIONAL RESPONSABLE',docProfessionalFields())}<p class="doc-print-date">Impreso el ${esc(fmt(new Date().toISOString()))}</p>${sig()}`);
@@ -442,11 +444,12 @@ function loadPdfMake(){
 }
 function pdfRuns(node,bold=false,color=null){const out=[];for(const n of node.childNodes){if(n.nodeType===3){if(n.nodeValue)out.push({text:n.nodeValue,bold,...(color?{color}:{})})}else if(n.nodeName==='BR')out.push({text:'\n',bold,...(color?{color}:{})});else if(n.nodeType===1)out.push(...pdfRuns(n,bold||n.matches('b,strong'),n.matches('.vital-alert')?'#c62828':color))}return out.filter(x=>x.text)}
 async function htmlPdfBlob(h){
+   if(typeof h==='object'&&h.kind==='rx')return recipePdfBlob(h.r,h.c);
   const pdf=await loadPdfMake(),doc=new DOMParser().parseFromString(`<div class="doc">${h}</div>`,'text/html'),root=doc.querySelector('.doc'),content=[];
   const textNodes=doc.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(textNodes.nextNode())textNodes.currentNode.nodeValue=textNodes.currentNode.nodeValue.toLocaleUpperCase('es-EC');
   const title=root.querySelector('h1'),isCertificate=title?.textContent.trim()==='CERTIFICADO MÉDICO';if(title){content.push({text:title.textContent.trim(),style:'title'});content.push({canvas:[{type:'line',x1:0,y1:0,x2:155,y2:0,lineWidth:1,lineColor:'#b58b32'}],alignment:'center',margin:[0,0,0,isCertificate?4:8]})}
   const meta=root.querySelector('.doc-meta');if(meta){const cells=[...meta.querySelectorAll(':scope>div')].map(x=>[{text:x.querySelector('span')?.textContent||'',style:'metaLabel'},{text:x.querySelector('strong')?.textContent||'',style:'metaValue'}]);content.push({table:{widths:['*','*'],body:[cells.map(x=>({stack:x,fillColor:'#eaf1f2',margin:[isCertificate?4:6,8,isCertificate?4:6,8]}))]},layout:{hLineWidth:()=>0,vLineWidth:()=>0},margin:[0,0,0,isCertificate?4:8]})}
-  const walk=(node)=>{if(node.nodeType!==1)return; if(node.matches('.sig')){const sigLine=isCertificate?50:70,logoTop=isCertificate?16:60,signature=[{canvas:[{type:'line',x1:0,y1:sigLine,x2:185,y2:sigLine,lineWidth:.7}],alignment:'right',margin:[0,0,0,4]},{text:node.querySelector('.doc-signature-label')?.textContent||'Firma y sello del profesional',style:'sigLabel',alignment:'right'}];const im=node.querySelector('img');if(im)signature.push({image:'logo',fit:isCertificate?[140,44]:[165,54],alignment:'right',margin:[logoTop,0,0,0]});if(isCertificate)content.push({stack:signature,alignment:'right',unbreakable:true,margin:[8,0,0,0]});else{content.push({canvas:[{type:'line',x1:0,y1:70,x2:185,y2:70,lineWidth:.7}],alignment:'right',margin:[20,0,0,4]});content.push(signature[1]);if(im)content.push({image:'logo',fit:[165,54],alignment:'right',margin:[60,0,0,0]})}return}
+  const walk=(node)=>{if(node.nodeType!==1)return; if(node.matches('.sig'))return;
     if(node.matches('.doc-section')){const hd=node.querySelector(':scope>.doc-section-title');if(hd)content.push({text:hd.textContent.trim(),style:'section'});for(const c of node.children)if(c!==hd)walk(c);return}
     if(node.matches('.doc-meta,.doc-section-title'))return;
     if(node.matches('.doc-fields')){for(const p of node.querySelectorAll(':scope>p'))content.push({text:pdfRuns(p),style:'bodyText',margin:[0,0,0,isCertificate?2:3]});return}
@@ -462,8 +465,72 @@ async function htmlPdfBlob(h){
   for(const c of root.children)walk(c);
   const logo=await logoAsDataUrl();
   const def={pageSize:'A4',pageMargins:isCertificate?[56.7,42.5,56.7,42.5]:[85,70.9,85,70.9],content,defaultStyle:{font:'Roboto',fontSize:isCertificate?9:10,color:'#232b30',lineHeight:isCertificate?1.14:1.25},styles:{title:{fontSize:isCertificate?14:16,bold:true,alignment:'center',color:'#111111',characterSpacing:.35,margin:[0,0,0,isCertificate?3:5]},metaLabel:{fontSize:7,bold:true,color:'#155765'},metaValue:{fontSize:isCertificate?9:10,bold:true,color:'#232b30',margin:[0,2,0,0]},section:{fontSize:isCertificate?9.5:10,bold:true,color:'#155765',margin:[0,isCertificate?5:9,0,isCertificate?2:4]},bodyText:{fontSize:isCertificate?9:10,lineHeight:isCertificate?1.14:1.25},study:{fontSize:11,bold:true,color:'#155765'},sigLabel:{fontSize:8,bold:true}},images:logo?{logo}:undefined};
-  return pdf.createPdf(def).getBlob();
+  return fitClinicalPdf(pdf,def,logo,{strict:false});
 }
+
+ // Page count comes from pdfmake's dynamic footer, not an estimate from text length.
+ function compactDefinition(base,scale,edge){
+   function shrink(x,key){
+     if(Array.isArray(x))return x.map(v=>shrink(v,key));
+     if(x&&typeof x==='object'){const y={};for(const [k,v] of Object.entries(x))y[k]=shrink(v,k);return y}
+     if(typeof x==='number'&&key==='fontSize')return Math.max(7.5,Math.round(x*scale*10)/10);
+     if(typeof x==='number'&&(key==='margin'||key==='heights'))return Math.round(x*scale*10)/10;
+     if(typeof x==='number'&&key==='lineHeight')return Math.max(1,1+(x-1)*scale);
+     return x;
+   }
+   const def=shrink(base);
+   def.pageMargins=[edge,edge,edge,120];
+   return def;
+ }
+ function clinicalFooter(logo,rx,edge,scale){
+   const sigWidth=190,detail=rx?[{text:'DR. ELIAN ARMANDO SERPA LUDEÑA · MÉDICO GENERAL – 1104149818',bold:true,fontSize:8},{text:'REGISTRO ACESS: 1038-2025-3051678 · 0991315176 · ELIAN.SERPA@HOTMAIL.COM',fontSize:7.5}]:[];
+   return {stack:[{text:' ',fontSize:8,margin:[0,35,0,0]},{canvas:[{type:'line',x1:0,y1:0,x2:sigWidth,y2:0,lineWidth:.65}],alignment:rx?'center':'right',margin:[0,0,0,3]},{text:'FIRMA Y SELLO DEL PROFESIONAL',bold:true,fontSize:8},...detail,...(logo?[{image:logo,fit:[100,26],alignment:rx?'center':'right',margin:[0,3,0,0]}]:[])],alignment:rx?'center':'right',margin:[edge,0,edge,0]};
+ }
+ async function fitClinicalPdf(pdf,base,logo,{strict=false,rx=false}={}){
+   let last=null,lastCount=0;
+   const attempts=rx?[[1.10,32],[1,32],[.94,27],[.88,23],[.82,19],[.76,16]]:[[1,44],[.96,36],[.90,30],[.84,24],[.78,18]];
+   for(const [scale,edge] of attempts){
+     let count=0;const def=compactDefinition(base,scale,edge);
+     def.footer=(page,pages)=>{count=pages;return page===pages?clinicalFooter(logo,rx,edge,scale):{text:'Página '+page+' de '+pages,alignment:'right',fontSize:8,margin:[edge,10,edge,0]}};
+     const blob=await pdf.createPdf(def).getBlob();
+     if(!count)throw Error('No fue posible verificar el número de páginas.');
+     if(count===1)return blob;
+     last=blob;lastCount=count;
+   }
+   if(strict)throw Error('La receta supera una página A4 incluso con formato compacto. Divide los medicamentos en recetas separadas o revisa el texto, sin omitir indicaciones clínicas.');
+   if(!confirm('El documento requiere '+lastCount+' páginas para conservar todo el contenido legible. La firma queda en la última. ¿Continuar?'))throw Error('Impresión cancelada.');
+   return last;
+ }
+ async function recipePdfBlob(r,c){
+   const pdf=await loadPdfMake(),logo=await logoAsDataUrl(),d=r.d;
+   const meds=(c.medicacion||[]).filter(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones);
+   const upper=x=>String(x??'').toLocaleUpperCase('es-EC');
+   const lines=(label,value)=>({text:[{text:upper(label)+': ',bold:true},upper(value)],margin:[0,0,0,2]});
+   const left=[{text:'DISPENSACIÓN · FARMACIA',style:'rxHeading'}],right=[{text:'INDICACIONES · PACIENTE',style:'rxHeading'}];
+   const missing=[];
+   for(const [i,m] of meds.entries()){
+     const q=CondorPrescription.quantity(m),name=[m.principio_activo,m.medicamento].filter(Boolean).filter((v,i,a)=>i===0||v.toLowerCase()!==a[0].toLowerCase()).join(' · ');
+     if(!m.medicamento||!m.dosis||!m.via||!m.frecuencia||(!m.duracion&&!/^dosis [úu]nica$/i.test(m.frecuencia.trim()))||!q.ok)missing.push((m.medicamento||'Medicamento '+(i+1))+': '+(!q.ok?q.reason:'Completa nombre, dosis, vía, frecuencia y duración.'));
+     left.push({text:(i+1)+'. '+upper(name),style:'rxMed'},lines('Cantidad',q.ok?CondorPrescription.label(q,nw):'Pendiente'));
+     if(m.forma)left.push(lines('Forma',m.forma));if(m.concentracion)left.push(lines('Concentración',m.concentracion));if(m.envase)left.push(lines('Envase',m.envase));
+     right.push({text:(i+1)+'. '+upper(name),style:'rxMed'}, {text:[{text:'DOSIS: ',bold:true},upper(m.dosis),{text:'   VÍA: ',bold:true},upper(m.via),{text:'   FRECUENCIA: ',bold:true},upper(m.frecuencia),{text:'   DURACIÓN: ',bold:true},upper(m.duracion||'Dosis única')],margin:[0,0,0,2]});
+     if(m.indicaciones)right.push(lines('Indicaciones',m.indicaciones));
+   }
+   if(missing.length)throw Error('Edita la consulta antes de imprimir:\n'+missing.join('\n'));
+   if(!meds.length)left.push({text:'SIN MEDICAMENTOS PARA DISPENSAR.'});
+   if(c.tratamiento)right.push(lines('Tratamiento complementario',c.tratamiento));
+   if(c.indicaciones)right.push(lines('Indicaciones generales',c.indicaciones));
+   const dx=(c.diagnosticos||[]).map(x=>[x.cie10,x.descripcion].filter(Boolean).join(' - ')).filter(Boolean).join('; ');
+   const number='REC-'+String(c.id||'').replace(/[^a-z0-9]/gi,'').slice(0,8).toUpperCase();
+   const patient=[['Paciente',nomC(d)],['Cédula',d.cedula],['Nacimiento',d.fecha_nacimiento?dmy(pd(d.fecha_nacimiento)):'' ],['Edad',d.fecha_nacimiento?edad(d.fecha_nacimiento):''],['Alergias',r.ant?.alergias||'No consta'],['Peso',c.signos_vitales?.peso?c.signos_vitales.peso+' kg':''],['Talla',c.signos_vitales?.talla?c.signos_vitales.talla+' cm':''],['Diagnóstico / CIE-10',dx]].filter(([,v])=>v!==''&&v!=null);
+   const base={pageSize:'A4',pageOrientation:'landscape',defaultStyle:{font:'Roboto',fontSize:10.5,lineHeight:1.12,color:'#232b30'},styles:{rxHeading:{fontSize:12,bold:true,color:'#155765',margin:[0,0,0,6]},rxMed:{fontSize:11,bold:true,color:'#155765',margin:[0,5,0,2]}},content:[
+     {text:'RECETA MÉDICA',fontSize:17,bold:true,alignment:'center',margin:[0,0,0,5]},
+     {columns:[{text:'N.º '+number,bold:true},{text:'FECHA: '+dmy(new Date(c.fecha)),alignment:'right',bold:true}],margin:[0,0,0,5]},
+     {text:patient.map(([k,v])=>[{text:upper(k)+': ',bold:true},upper(v),'    ']).flat(),margin:[0,0,0,9]},
+     {table:{widths:['39%','61%'],heights:275,body:[[{stack:left},{stack:right}]]},layout:{hLineWidth:()=>0,vLineWidth:i=>i===1?.75:0,vLineColor:()=> '#70858a',vLineStyle:()=>({dash:{length:4,space:3}}),paddingLeft:()=>8,paddingRight:()=>8,paddingTop:()=>6,paddingBottom:()=>6}}
+   ]};
+   return fitClinicalPdf(pdf,base,logo,{strict:true,rx:true});
+ }
 async function logoAsDataUrl(){if(/^data:image\//i.test(docLogo))return docLogo;const b=await fetch(docLogo).then(r=>{if(!r.ok)throw new Error('Logo no disponible');return r.blob()});return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=()=>reject(new Error('No se pudo leer el logo'));f.readAsDataURL(b)})}
 async function docPrint(h){
   const dlg=$('#dpdf'),frame=$('#pdfFrame');
@@ -523,17 +590,7 @@ function emailMessage(r,item){
 const EXL=['Biometría hemática','Glucosa en ayunas','Química sanguínea','Perfil lipídico','Hemoglobina glicosilada (HbA1c)','Creatinina y urea','Ácido úrico','Perfil hepático (TGO, TGP, bilirrubinas)','TSH y T4 libre','Examen de orina (EMO)','Coproparasitario','Proteína C reactiva','Rx de tórax PA y lateral','Ecografía abdominal','Ecografía pélvica','Ecografía de tiroides','Mamografía bilateral','Resonancia magnética','Tomografía computarizada','Electrocardiograma'];
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
-function recipeHtml(r,c){
-  const d=r.d,meds=(c.medicacion||[]).filter(m=>m.medicamento||m.dosis||m.via||m.frecuencia||m.duracion||m.indicaciones);
-  const dx=(c.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).filter(Boolean).join('; ');
-  const items=meds.map((m,i)=>`<div class="doc-medication"><b>${i+1}. ${esc(m.medicamento||'Medicamento')}</b>${docFields([['Dosis',m.dosis],['Vía',m.via],['Frecuencia',m.frecuencia],['Duración',m.duracion],['Indicaciones',m.indicaciones]])}</div>`).join('');
-  return docHeader('RECETA MÉDICA','N.º de receta','REC',new Date(c.fecha),c.id)
-    +docSection('1. DATOS DEL PACIENTE',docPatientFields(d))
-    +docSection('2. PRESCRIPCIÓN',items||'<p>Tratamiento indicado en la consulta.</p>')
-    +((c.tratamiento||c.indicaciones||'').trim()?docSection('3. TRATAMIENTO INDICADO',docFields([['Tratamiento',c.tratamiento],['Indicaciones',c.indicaciones]])):'')
-    +(dx?docSection((c.tratamiento||'').trim()?'4. DIAGNÓSTICO CLÍNICO':'3. DIAGNÓSTICO CLÍNICO',docFields([['Diagnóstico / CIE-10',dx]])):'')
-    +docSection((dx?(c.tratamiento||'').trim()?'5':'4':(c.tratamiento||'').trim()?'4':'3')+'. PROFESIONAL QUE EMITE',docProfessionalFields())+sig();
-}
+ function recipeHtml(r,c){return {kind:'rx',r,c}}
 function printRx(r,c){if(!(c.medicacion||[]).length&&!(c.tratamiento||'').trim()&&!(c.indicaciones||'').trim())return;return docPrint(recipeHtml(r,c))}
 function orderTitle(c){
   const ex=(c.examenes_solicitados||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -654,7 +711,7 @@ async function catalogCandidates(k,value,limit=8){
   if(!q)return [];
   let res;
   if(k==='cie')res=await sb.from('cie10').select('codigo,descripcion').or(`codigo.ilike.${q}%,busqueda.ilike.%${qb}%`).order('codigo').limit(limit);
-  else res=await sb.from('medicamentos').select('nombre,principio_activo,presentacion').ilike('busqueda','%'+qb+'%').order('nombre').limit(limit);
+  else res=await sb.from('medicamentos').select('nombre,principio_activo,presentacion,especificaciones').ilike('busqueda','%'+qb+'%').order('nombre').limit(limit);
   if(res.error)throw res.error;return res.data||[];
 }
 async function registerCatalog(k,fields){
@@ -763,14 +820,14 @@ function showSug(el,rows,k){
   sg.items=rows||[];sg.el=el;sg.kind=k;const r=el.getBoundingClientRect();
   const width=Math.min(innerWidth-8,Math.max(r.width,320));
   b.style.cssText=`display:block;left:${Math.max(4,Math.min(r.left,innerWidth-width-4))}px;top:${Math.min(r.bottom+2,Math.max(4,innerHeight-180))}px;width:${width}px;max-height:${Math.max(120,Math.min(260,innerHeight-8))}px`;
-  const message=rows===null?'<div style="color:var(--er)">No se pudo consultar el catálogo.</div>':rows.length?rows.map((x,i)=>`<div data-i="${i}">${k==='cie'?`<b>${esc(x.codigo)}</b> ${esc(x.descripcion)}`:k==='ex'?`<b>${esc(x.nombre)}</b> <span style="color:var(--mu)">${esc(studyKind(x))}${x.categoria?' · '+esc(x.categoria):''}</span>`:`<b>${esc(medLabel(x))}</b> <span style="color:var(--mu)">${x.principio_activo&&x.principio_activo!==x.nombre?esc(x.principio_activo):''}</span>`}</div>`).join(''):'<div style="color:var(--mu)">Sin resultados en el catálogo.</div>';
+  const message=rows===null?'<div style="color:var(--er)">No se pudo consultar el catálogo.</div>':rows.length?rows.map((x,i)=>`<div data-i="${i}">${k==='cie'?`<b>${esc(x.codigo)}</b> ${esc(x.descripcion)}`:k==='ex'?`<b>${esc(x.nombre)}</b> <span style="color:var(--mu)">${esc(studyKind(x))}${x.categoria?' · '+esc(x.categoria):''}</span>`:`<b>${esc(medLabel(x))}</b> <span style="color:var(--mu)">${x.principio_activo&&x.principio_activo!==x.nombre?esc(x.principio_activo):''} · ${esc(CondorPrescription.specification(x).via||'Vía por confirmar')}</span>`}</div>`).join(''):'<div style="color:var(--mu)">Sin resultados en el catálogo.</div>';
   const action=k!=='cie'&&(!rows||!knownCatalogItem(k,rows,el.value))?`<button type="button" data-new data-unverified="${rows===null?'1':'0'}">+ Registrar ${k==='med'?'medicamento':'examen'}: ${esc(el.value.trim())}</button>`:'';
   b.innerHTML=message+action;
 }
 function pickSug(i){
   const x=sg.items[i],el=sg.el;if(!x||!el)return;
   if(sg.kind==='cie'){const w=el.closest('.rw').querySelectorAll('input');w[0].value=x.codigo;w[1].value=x.descripcion}
-  else{el.value=sg.kind==='med'?medLabel(x):x.nombre;el.dataset.catalogDecision=catalogKey(el.value)}
+  else{el.value=sg.kind==='med'?medLabel(x):x.nombre;el.dataset.catalogDecision=catalogKey(el.value);if(sg.kind==='med'){const dci=el.closest('.rw').querySelector('[data-f=principio_activo]');if(dci)dci.value=x.principio_activo||'';const row=el.closest('.rw'),spec=CondorPrescription.specification(x);for(const [key,val] of Object.entries({forma:spec.forma,concentracion:spec.concentracion,unidad_forma:spec.unidad,via:spec.via,envase:spec.envase})){const input=row.querySelector('[data-f='+key+']');if(input)input.value=val;}row.querySelector('[data-f=cantidad_manual]').value='';row.querySelector('[data-f=dosis]').placeholder=spec.concentracion&&spec.unidad?'Dosis prescrita (por toma; '+spec.concentracion+' por unidad)':'Dosis prescrita por toma (ej. 5 mL)';refreshRxQuantities()}}
   hideSug();dirtyC=true;status('Cambios sin guardar');el.focus();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#sug'))hideSug()});
@@ -946,7 +1003,7 @@ function csvCons(o){
   const cols=[['id',r=>r.id],['paciente_id',r=>r.paciente_id],['paciente',r=>nm.get(r.paciente_id)],['fecha',r=>r.fecha],['motivo_consulta',r=>r.motivo_consulta],['enfermedad_actual',r=>r.enfermedad_actual],
     ...VK.map(k=>[k,r=>(r.signos_vitales||{})[k]]),['examen_fisico',r=>r.examen_fisico],
     ['diagnosticos',r=>(r.diagnosticos||[]).map(x=>(x.cie10?x.cie10+' - ':'')+(x.descripcion||'')).join('; ')],
-    ['medicacion',r=>(r.medicacion||[]).map(m=>[m.medicamento,m.dosis,m.via,m.frecuencia,m.duracion].filter(Boolean).join(' ')).join('; ')],
+    ['medicacion',r=>(r.medicacion||[]).map(m=>[m.medicamento,m.principio_activo,m.forma,m.concentracion,m.dosis,m.via,m.frecuencia,m.duracion].filter(Boolean).join(' ')).join('; ')],
     ['tratamiento',r=>r.tratamiento],['indicaciones',r=>r.indicaciones],['examenes_solicitados',r=>(r.examenes_solicitados||'').replace(/\n/g,'; ')],['ordenes_observaciones',r=>r.ordenes_observaciones],
     ['resultados',r=>r.resultados],['evolucion',r=>r.evolucion],['observaciones',r=>r.observaciones],['updated_at',r=>r.updated_at]];
   return toCSV(cols,o.consultas);
