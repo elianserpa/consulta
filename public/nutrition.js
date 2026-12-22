@@ -179,6 +179,7 @@ function pdfDefinition(p,logo){
  }
  content.push({text:'EQUIVALENCIAS NUTRICIONALES',style:'title',pageBreak:'before'}, {text:'Estas comparaciones conservan aproximadamente un nutriente, no todos. Usar únicamente tras consultar con el profesional; comprobar siempre ingredientes, alérgenos y preparación.',margin:[0,0,0,8]});
  for(const e of p.equivalents){content.push(txt(e.group+' · referencia: '+e.base+' (100 g)','section'),{text:'Equivalencia por '+({proteina_g:'proteína',energia_kcal:'energía',carbohidrato_total_g:'carbohidratos'}[e.criterion]),fontSize:9},{table:{headerRows:1,widths:['*',56,55,57],body:[['Alimento','Gramos','kcal','Proteína (g)'],...e.options.map(f=>[f.nombre,String(f.gramos),String(f.kcal),String(f.proteina)])]},layout:'lightHorizontalLines',margin:[0,3,0,6]})}
+ content.push(design.signatureBlock());
  return {pageSize:'A4',pageMargins:[35,38,35,55],defaultStyle:{font:'Roboto',fontSize:8.5,color:'#17383D',lineHeight:1.06},styles:{title:{fontSize:17,bold:true,color:'#174552',margin:[0,0,0,8]},section:{fontSize:11,bold:true,color:'#157B80',margin:[0,10,0,4]},day:{fontSize:10,bold:true,color:'#157B80'}},content,background:design.watermark(logo),footer:(page,pages)=>({columns:[{text:'CONDOR MEDICAL',color:'#617783',fontSize:8,margin:[0,8,0,0]},{text:page+' / '+pages,alignment:'right',color:'#617783',fontSize:8,margin:[0,8,0,0]}],margin:[35,7,35,0]})};
 }
 let cached;
