@@ -119,7 +119,17 @@ body{background:#fff;color:#000}
 #dnutrition table{font-size:12px;border-collapse:collapse}#dnutrition td,#dnutrition th{border:1px solid var(--ln);padding:5px}
 #dnutrition #nut-status ul{margin:4px 0;padding-left:22px}#dnutrition #nut-bmi{display:block;padding:8px;color:var(--ac);font-weight:700}
 
-</style>
+ .clinical-title{font-weight:800;color:#111;font-size:15px;margin:8px 0 5px}
+ @media(prefers-color-scheme:dark){.clinical-title{color:#f3f5f7}}
+ .ant-disclosure{border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--pn)}
+ .ant-disclosure summary{cursor:pointer;font-weight:700;color:var(--ink);padding:5px}
+ .ant-disclosure summary small{font-weight:400;color:var(--mu);float:right}
+ .rec-panel{border:1px solid var(--ln);border-radius:9px;padding:10px;margin:8px 0;display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,2fr);gap:12px}
+ .rec-list{max-height:300px;overflow:auto;display:grid;gap:5px;align-content:start}
+ .rec-list button{text-align:left;font-size:12px;white-space:normal}
+ .rec-panel[hidden]{display:none}
+ @media(max-width:640px){.rec-panel{grid-template-columns:1fr}}
+ </style>
 </head>
 <body>
 <div class="top"><h1>CONDOR MEDICAL</h1><span id="who" style="color:var(--mu);font-size:13px"></span><button class="s" id="inst" style="display:none">Instalar app</button><button class="s" id="bk" style="display:none">Respaldos</button><button class="s" id="cat" style="display:none">Catálogos</button><button class="s" id="logoBtn" style="display:none">Logo de documentos</button><input type="file" id="logoFile" accept="image/png" hidden><button class="s" id="out" style="display:none">Salir</button><span id="st"></span></div>
@@ -139,6 +149,7 @@ body{background:#fff;color:#000}
 <script src="./document-style.js"></script>
 <script src="./nutrition.js"></script>
 <script src="./prescription.js"></script>
+<script src="./recommendations.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -253,7 +264,7 @@ function conflict(r){
 }
 /* ---- FASE 2: antecedentes y consultas ---- */
 const AF=[['patologicos','Patológicos personales'],['quirurgicos','Quirúrgicos'],['traumaticos','Traumáticos'],['alergias','Alergias'],['medicacion_habitual','Medicación habitual'],['familiares','Antecedentes familiares'],['habitos','Hábitos'],['inmunizaciones','Inmunizaciones']];
-const TF=['enfermedad_actual','examen_fisico','tratamiento','indicaciones','resultados','evolucion','observaciones'];
+const TF=['enfermedad_actual','examen_fisico','tratamiento','indicaciones','resultados','evolucion'];
 const VK=['peso','talla','imc','pa','fc','fr','spo2','temperatura'];
 const fmt=iso=>new Date(iso).toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'});
 const loc=iso=>{const d=new Date(iso);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
@@ -276,13 +287,23 @@ async function loadExtras(r){
   if(er){status('Error al leer','err');return alert('No se pudieron leer los datos. ¿Ejecutaste supabase_actualizacion_3.sql? Detalle: '+er.message)}
   r.ant=a.data;r.cons=c.data;renderAnt(r);renderCons(r);syncNutritionButton(r);
 }
+function antecedentPayload(r){
+ const o={updated_by:dev,paciente_id:r.d.id};
+ for(const [k] of AF){const el=$('#a_'+k);if(!el)throw Error('No se pudieron leer los antecedentes. Recarga el paciente.');
+ const value=el.value.trim();o[k]=value||((el.closest('details')?.dataset.opened==='1')?'':'NO REFIERE');}
+ return o;
+}
+async function saveAntecedents(r){
+ const o=antecedentPayload(r);
+ if(r.ant&&!AF.some(([k])=>String(r.ant[k]??'')!==o[k]))return;
+ r.ant=await upsave('antecedentes',r.ant,o);dirtyA=false;renderAnt(r);
+}
 function renderAnt(r){
-  const a=r.ant||{};
-  $('#ant').innerHTML=`${(a.alergias||'').trim()?`<div class="warn"><b>Alergias:</b> ${esc(a.alergias)}</div>`:''}<h3 style="margin:22px 0 8px">Antecedentes</h3><div class="g">${AF.map(([k,l])=>`<div><label for="a_${k}">${l}</label><textarea id="a_${k}" data-a="${k}" rows="3">${esc(a[k])}</textarea></div>`).join('')}</div><div class="row"><button id="sa" disabled>Guardar antecedentes</button></div>`;
-  $('#ant').oninput=e=>{if(!e.target.dataset.a)return;dirtyA=true;$('#sa').disabled=false;status('Cambios sin guardar')};
-  $('#sa').onclick=async()=>{
-    status('Guardando...');const o={updated_by:dev,paciente_id:r.d.id};AF.forEach(([k])=>o[k]=$('#a_'+k).value);
-    try{r.ant=await upsave('antecedentes',r.ant,o);dirtyA=false;renderAnt(r);status('Guardado correctamente','ok')}catch(e){status('Error al guardar','err');alert('No se pudo guardar: '+e.message)}};
+ const a=r.ant||{};
+ $('#ant').innerHTML=`${(a.alergias||'').trim()&&!/^no refiere$/i.test(a.alergias.trim())?`<div class="warn"><b>Alergias:</b> ${esc(a.alergias)}</div>`:''}<h3 style="margin:22px 0 8px">Antecedentes</h3><p style="font-size:12px;color:var(--mu)">Abre los antecedentes que correspondan. Al guardar la consulta, los campos vacíos que no abras se registrarán como NO REFIERE. Verifica con el paciente, especialmente las alergias.</p><div class="g">${AF.map(([k,l])=>`<details class="ant-disclosure" data-ant="${k}"><summary>${l}<small>${esc(a[k]?'Registrado':'Pendiente')}</small></summary><label for="a_${k}">${l}</label><textarea id="a_${k}" data-a="${k}" rows="3">${esc(a[k])}</textarea></details>`).join('')}</div><div class="row"><button id="sa">Guardar antecedentes</button></div>`;
+ for(const el of $('#ant').querySelectorAll('details'))el.addEventListener('toggle',()=>{if(el.open)el.dataset.opened='1'});
+ $('#ant').oninput=e=>{if(!e.target.dataset.a)return;dirtyA=true;$('#sa').disabled=false;status('Cambios sin guardar')};
+ $('#sa').onclick=async()=>{const btn=$('#sa');btn.disabled=true;status('Guardando...');try{await saveAntecedents(r);status('Guardado correctamente','ok')}catch(e){status('Error al guardar','err');alert('No se pudo guardar: '+e.message)}finally{btn.disabled=false}};
 }
 function vitalNumber(v){const n=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null}
 function ageMonths(patient){if(!patient?.fecha_nacimiento)return null;const b=new Date(patient.fecha_nacimiento+'T12:00:00'),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m>=0?m:null}
@@ -340,16 +361,24 @@ function renderCons(r){
     const{error}=await sb.from('consultas').delete().eq('id',id);if(error){status('Error al guardar','err');return alert(error.message)}
     r.cons=r.cons.filter(x=>x.id!==id);scheduleAutoBackup();status('Consulta eliminada','ok');renderCons(r)};
 }
-const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Medicamento'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración'],['indicaciones','Indicaciones']]};
+const RF={ex:[['x','Examen o estudio solicitado']],dx:[['cie10','CIE-10'],['descripcion','Diagnóstico (escribe para buscar)']],med:[['medicamento','Medicamento'],['dosis','Unidades por toma (ej. 1 tableta / 2 puff)'],['via','Vía'],['frecuencia','Frecuencia'],['duracion','Duración en días (ej. 3)'],['indicaciones','Indicaciones']]};
 const RX_META=['principio_activo','forma','concentracion','unidad_forma'];
 const rxRowData=row=>Object.fromEntries([...row.querySelectorAll('input[data-f]')].map(i=>[i.dataset.f,i.value.trim()]));
-const rowH=(kind,v)=>{v=v||{};return `<div class="rw">${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button>${kind==='med'?RX_META.map(k=>`<input type="hidden" data-f="${k}" value="${esc(v[k])}">`).join('')+`<div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><output class="rx-quantity" aria-live="polite" style="font-size:12px;color:var(--mu)"></output><details style="font-size:12px"><summary style="cursor:pointer">Ajustar cantidad (opcional)</summary><div class="g" style="margin:6px 0"><input data-f="cantidad_manual" aria-label="Cantidad de dispensación" placeholder="Ej. 2 frascos" value="${esc(v.cantidad_manual)}"><input data-f="dosis" aria-label="Dosis por toma" placeholder="Dosis por toma, si hace falta" value="${esc(v.dosis)}"><input data-f="envase" aria-label="Contenido del envase" placeholder="Contenido del envase (mL o g)" value="${esc(v.envase)}"></div></details></div>`:''}</div>`};
-function refreshRxQuantities(){for(const row of document.querySelectorAll('#meds .rw')){const m=rxRowData(row),q=CondorPrescription.quantity(m);row.querySelector('.rx-quantity').textContent=!m.medicamento?'':q.ok?'Dispensación: '+CondorPrescription.label(q,nw)+(q.commercial?' · presentación comercial':''):'Cantidad por confirmar (opcional)'}}
-function fillRxCatalog(row,x){const m=CondorPrescription.applyCatalog(rxRowData(row),x);for(const k of [...RX_META,'via','envase']){const el=row.querySelector('[data-f='+k+']');if(el)el.value=m[k]||'';}refreshRxQuantities()}
+const rowH=(kind,v)=>{v=v||{};return `<div class="rw">${RF[kind].map(([k,l])=>`<input ${kind==='ex'?'data-sg="ex" autocomplete="off" ':''}${kind==='dx'?'data-sg="cie" autocomplete="off" ':''}${kind==='med'&&k==='medicamento'?'data-sg="med" autocomplete="off" ':''}${kind==='med'&&k==='via'?'list="dl_via" ':''}${kind==='med'&&k==='frecuencia'?'list="dl_frec" ':''}${(kind==='ex'||(kind==='med'&&k==='medicamento'))?`data-original="${esc(v[k])}" `:''}data-f="${k}" aria-label="${l}" placeholder="${l}" value="${esc(v[k])}">`).join('')}<button class="d" data-rm>Quitar</button>${kind==='med'?RX_META.map(k=>`<input type="hidden" data-f="${k}" value="${esc(v[k])}">`).join('')+`<div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><output class="rx-quantity" aria-live="polite" style="font-size:12px;color:var(--mu)"></output><details style="font-size:12px"><summary style="cursor:pointer">Ajustar cantidad (opcional)</summary><div class="g" style="margin:6px 0"><input data-f="cantidad_manual" aria-label="Cantidad de dispensación" placeholder="Ej. 2 frascos" value="${esc(v.cantidad_manual)}"><input data-f="puffs_envase" aria-label="Pulsaciones por envase" placeholder="Puffs por envase (si aplica)" value="${esc(v.puffs_envase)}"><input data-f="ml_por_puff" aria-label="Mililitros por pulsación" placeholder="mL por puff (solo si verificado)" value="${esc(v.ml_por_puff)}"><input data-f="envase" aria-label="Contenido del envase" placeholder="Contenido del envase (mL o g)" value="${esc(v.envase)}"></div></details></div>`:''}</div>`};
+function refreshRxQuantities(){for(const row of document.querySelectorAll('#meds .rw')){const m=rxRowData(row),q=CondorPrescription.quantity(m),out=row.querySelector('.rx-quantity');out.textContent=!m.medicamento?'':q.ok?'Cantidad: '+CondorPrescription.label(q,nw)+(q.commercial?' · envase inicial; puffs no cuantificables':q.manual?' · ajustada manualmente':' · cálculo automático')+(q.under?' · inferior al cálculo, confirmar antes de emitir':'')+(/puff|puf|pulveriz|inhalaci/i.test(m.dosis)&&!q.commercial?' · '+q.detail:''):'Cantidad por confirmar: '+q.reason;out.style.color=q.ok&&!q.under?'var(--ok)':'var(--mu)';}}
+function fillRxCatalog(row,x){const m=CondorPrescription.applyCatalog(rxRowData(row),x);for(const k of [...RX_META,'via','envase','puffs_envase','ml_por_puff']){const el=row.querySelector('[data-f='+k+']');if(el)el.value=m[k]||'';}const dose=row.querySelector('[data-f=dosis]');if(dose&&!dose.value)dose.value=CondorPrescription.defaultDose(m);refreshRxQuantities()}
 async function hydrateRx(m){if(!m.medicamento||m.unidad_forma&&m.concentracion)return m;try{const candidates=await catalogCandidates('med',m.medicamento,100);const key=catalogKey(m.medicamento);const exact=candidates.filter(x=>catalogKey(medLabel(x))===key);const named=candidates.filter(x=>catalogKey(x.nombre)===key);const matched=exact.length===1?exact[0]:exact.length===0&&named.length===1?named[0]:null;return matched?CondorPrescription.applyCatalog(m,matched):m}catch(e){return m}}
+function setupRecommendations(box){
+ const panel=box.querySelector('#recPanel'),toggle=box.querySelector('#recToggle'),query=box.querySelector('#recSearch'),groups=box.querySelector('#recGroups'),results=box.querySelector('#recResults'),target=box.querySelector('#c_indicaciones');
+ let group='',matches=[];
+ function draw(){groups.innerHTML=['',...CondorRecommendations.groups].map((g,i)=>`<button type="button" class="s" data-rec-group="${i}" aria-pressed="${group===g}" style="${group===g?'background:var(--acl);font-weight:700':''}">${esc(g||'Todos los temas')}</button>`).join('');matches=CondorRecommendations.search(query.value,group);results.innerHTML=matches.length?matches.map((x,i)=>`<button type="button" class="s" data-rec-item="${i}" title="${esc(x.texto)}">${esc(x.titulo)}</button>`).join(''):'<p>No hay coincidencias.</p>';}
+ toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){draw();query.focus()}};
+ query.oninput=e=>{e.stopPropagation();draw()};groups.onclick=e=>{const el=e.target.closest('[data-rec-group]');if(!el)return;group=['',...CondorRecommendations.groups][Number(el.dataset.recGroup)];draw()};
+ results.onclick=e=>{const el=e.target.closest('[data-rec-item]');const item=el&&matches[Number(el.dataset.recItem)];if(!item)return;target.value=CondorRecommendations.append(target.value,item);dirtyC=true;status('Recomendación añadida · cambios sin guardar');target.focus()};
+}
  function editC(r,c){
   const nw=!c;c=c||{fecha:new Date().toISOString(),signos_vitales:{},diagnosticos:[],medicacion:[]};const v=c.signos_vitales||{};const exl=(c.examenes_solicitados||'').split('\n').map(z=>z.trim()).filter(Boolean);
-  const t=(k,l,n=2)=>`<div><label for="c_${k}">${l}</label><textarea id="c_${k}" rows="${n}">${esc(c[k])}</textarea></div>`;
+  const t=(k,l,n=2)=>`<div><label ${['indicaciones','resultados','evolucion'].includes(k)?'class="clinical-title"':''} for="c_${k}">${l}</label><textarea id="c_${k}" rows="${n}">${esc(c[k])}</textarea></div>`;
   const vi=(k,l,ty='number')=>`<div><label for="v_${k}">${l}</label><input id="v_${k}" type="${ty}" ${ty==='number'?'step="any" min="0"':''} value="${esc(v[k])}"><div class="vital-live" id="live_${k}" aria-live="polite"></div></div>`;
   const hh=s=>`<h3 style="margin:16px 0 6px;font-size:15px">${s}</h3>`;
   $('#ced').innerHTML=`<div class="card"><h3>${nw?'Nueva consulta':'Editar consulta'}</h3>
@@ -359,15 +388,15 @@ async function hydrateRx(m){if(!m.medicamento||m.unidad_forma&&m.concentracion)r
   <div style="margin-top:10px">${t('examen_fisico','Examen físico',3)}</div>
   ${hh('Diagnósticos')}<div id="dxs">${(c.diagnosticos||[]).map(x=>rowH('dx',x)).join('')}</div><button class="s" id="adx">Agregar diagnóstico</button>
   ${hh('Tratamiento')}<div id="meds">${(c.medicacion||[]).map(x=>rowH('med',x)).join('')}</div><button class="s" id="amd">Agregar medicamento</button>
-  <div style="margin-top:12px">${t('indicaciones','Indicaciones médicas',6)}</div>
+  <div style="margin-top:12px">${t('indicaciones','Indicaciones médicas',6)}<button type="button" class="s" id="recToggle" style="margin-top:6px" aria-expanded="false">Añadir recomendaciones</button><div id="recPanel" class="rec-panel" hidden><div><label>Temas</label><div id="recGroups" class="rec-list"></div></div><div><label for="recSearch">Buscar recomendaciones</label><input type="search" id="recSearch" placeholder="Buscar palabras clave…" autocomplete="off"><div id="recResults" class="rec-list" style="margin-top:6px"></div></div></div></div>
   ${hh('Exámenes y estudios solicitados (laboratorio, imagen u otros)')}<div id="exs">${exl.map(x=>rowH('ex',{x})).join('')}</div><button class="s" id="aex">Agregar examen o estudio</button>
   <div style="margin-top:8px">${t('ordenes_observaciones','Indicaciones para los exámenes (opcional, se imprimen en la orden)')}</div>
-  <div class="g" style="margin-top:12px">${t('resultados','Resultados')}${t('evolucion','Evolución')}${t('observaciones','Observaciones')}</div>
+  <div style="margin-top:12px">${t('resultados','Resultados',6)}${t('evolucion','Evolución',6)}</div>
   <datalist id="dl_via">${VIAS.map(x=>`<option value="${x}">`).join('')}</datalist><datalist id="dl_frec">${FREC.map(x=>`<option value="${x}">`).join('')}</datalist>
   <div class="row"><button id="sc">Guardar consulta</button><button class="s" id="cc">Cancelar</button></div></div>`;
-  const box=$('#ced');dirtyC=false;loadStudyCatalog().catch(()=>{});
-  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);if(e.target.matches('#meds [data-f=medicamento]')){const row=e.target.closest('.rw');for(const k of [...RX_META,'envase','cantidad_manual'])row.querySelector('[data-f='+k+']').value='';}const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d);refreshRxQuantities()};updateLiveVitals(r.d);refreshRxQuantities();
-  for(const row of box.querySelectorAll('#meds .rw')){const original=rxRowData(row);hydrateRx(original).then(m=>{if(row.isConnected&&rxRowData(row).medicamento===original.medicamento){for(const k of [...RX_META,'via','envase']){const el=row.querySelector('[data-f='+k+']');if(el&&!el.value)el.value=m[k]||'';}refreshRxQuantities()}})}
+  const box=$('#ced');dirtyC=false;setupRecommendations(box);loadStudyCatalog().catch(()=>{});
+  box.oninput=e=>{dirtyC=true;status('Cambios sin guardar');sugInput(e);if(e.target.matches('#meds [data-f=medicamento]')){const row=e.target.closest('.rw');for(const k of [...RX_META,'envase','puffs_envase','ml_por_puff','cantidad_manual'])row.querySelector('[data-f='+k+']').value='';}const p=parseFloat($('#v_peso').value),h=parseFloat($('#v_talla').value)/100;$('#v_imc').value=p>0&&h>0?(p/(h*h)).toFixed(1):'';updateLiveVitals(r.d);refreshRxQuantities()};updateLiveVitals(r.d);refreshRxQuantities();
+  for(const row of box.querySelectorAll('#meds .rw')){const original=rxRowData(row);hydrateRx(original).then(m=>{if(row.isConnected&&rxRowData(row).medicamento===original.medicamento){for(const k of [...RX_META,'via','envase','puffs_envase','ml_por_puff']){const el=row.querySelector('[data-f='+k+']');if(el&&!el.value)el.value=m[k]||'';}const dose=row.querySelector('[data-f=dosis]');if(dose&&!dose.value)dose.value=CondorPrescription.defaultDose(rxRowData(row));refreshRxQuantities()}})}
   box.onclick=e=>{const x=e.target;if(x.dataset.rm!==undefined){x.closest('.rw').remove();dirtyC=true}else if(x.id==='adx')$('#dxs').insertAdjacentHTML('beforeend',rowH('dx'));else if(x.id==='amd'){$('#meds').insertAdjacentHTML('beforeend',rowH('med'));refreshRxQuantities()}else if(x.id==='aex')$('#exs').insertAdjacentHTML('beforeend',rowH('ex'))};
   $('#cc').onclick=()=>{hideSug();if(dirtyC&&!confirm('¿Descartar los cambios de la consulta?'))return;dirtyC=false;status('');box.innerHTML=''};
   $('#sc').onclick=async()=>{
@@ -376,12 +405,13 @@ async function hydrateRx(m){if(!m.medicamento||m.unidad_forma&&m.concentracion)r
     saveButton.disabled=true;hideSug();
     try{
     if(!await ensureCatalogChoices(box)||!saveButton.isConnected)return;
+    for(const rw of box.querySelectorAll('#meds .rw')){const m=await hydrateRx(rxRowData(rw));for(const k of [...RX_META,'via','envase','puffs_envase','ml_por_puff']){const el=rw.querySelector('[data-f='+k+']');if(el&&!el.value)el.value=m[k]||'';}const dose=rw.querySelector('[data-f=dosis]');if(dose&&!dose.value)dose.value=CondorPrescription.defaultDose(rxRowData(rw));}if(!saveButton.isConnected)return;
     const rows=id=>[...$(id).querySelectorAll('.rw')].map(w=>{const o={};w.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(o=>Object.values(o).some(Boolean));
     const o={paciente_id:r.d.id,updated_by:dev,fecha:new Date($('#c_fecha').value||Date.now()).toISOString(),motivo_consulta:$('#c_motivo_consulta').value.trim(),signos_vitales:{},diagnosticos:rows('#dxs'),medicacion:rows('#meds')};
     if(!o.motivo_consulta)return alert('Escribe el motivo de consulta.');
     VK.forEach(k=>{const x=$('#v_'+k).value.trim();if(x)o.signos_vitales[k]=x});TF.forEach(k=>{if($('#c_'+k))o[k]=$('#c_'+k).value;else if(k==='tratamiento')o[k]=c.tratamiento||''});o.examenes_solicitados=rows('#exs').map(z=>z.x).join('\n');o.ordenes_observaciones=$('#c_ordenes_observaciones').value.trim();
     status('Guardando...');
-    try{const row=await upsave('consultas',nw?null:c,o);r.cons=[row,...r.cons.filter(x=>x.id!==row.id)].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));renderCons(r);status('Guardado correctamente','ok')}
+    try{await saveAntecedents(r);const row=await upsave('consultas',nw?null:c,o);r.cons=[row,...r.cons.filter(x=>x.id!==row.id)].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));renderCons(r);status('Guardado correctamente','ok')}
     catch(e){status('Error al guardar','err');alert('No se pudo guardar: '+e.message)}
     }finally{saveButton.disabled=false}};
   box.scrollIntoView({behavior:'smooth'});$('#c_motivo_consulta').focus();
@@ -458,7 +488,7 @@ async function htmlPdfBlob(h){
   const hasPatient=[...root.querySelectorAll('.doc-section-title')].some(h=>/DATOS DEL PACIENTE/i.test(h.textContent));
   if(!hasPatient&&metaRows.length)content.push(CondorDocumentStyle.patientBoxes(metaRows,2));
   const walk=(node)=>{if(node.nodeType!==1)return; if(node.matches('.sig'))return;
-    if(node.matches('.doc-section')){const hd=node.querySelector(':scope>.doc-section-title');if(hd)content.push({text:hd.textContent.trim(),style:'section'});if(hd&&/DATOS DEL PACIENTE/i.test(hd.textContent)){const rows=[...node.querySelectorAll('.doc-fields > p')].map(p=>{const b=p.querySelector('b');const label=b?.textContent||'';return [label,p.textContent.slice(label.length).trim()]});if(rows.length){content.push(CondorDocumentStyle.patientBoxes([...metaRows,...rows],2));return}}for(const c of node.children)if(c!==hd)walk(c);return}
+    if(node.matches('.doc-section')){if(node.querySelector('.doc-professional'))return;const hd=node.querySelector(':scope>.doc-section-title');if(hd)content.push({text:hd.textContent.trim(),style:'section'});if(hd&&/DATOS DEL PACIENTE/i.test(hd.textContent)){const rows=[...node.querySelectorAll('.doc-fields > p')].map(p=>{const b=p.querySelector('b');const label=b?.textContent||'';return [label,p.textContent.slice(label.length).trim()]});if(rows.length){content.push(CondorDocumentStyle.patientBoxes([...metaRows,...rows],2));return}}for(const c of node.children)if(c!==hd)walk(c);return}
     if(node.matches('.doc-meta,.doc-section-title'))return;
     if(node.matches('.doc-fields')){for(const p of node.querySelectorAll(':scope>p'))content.push({text:pdfRuns(p),style:'bodyText',margin:[0,0,0,isCertificate?2:3]});return}
     if(node.matches('.doc-study')){const h3=node.querySelector('h3');if(h3)content.push({table:{widths:['*'],body:[[{text:h3.textContent.trim(),style:'study'}]]},layout:{hLineWidth:()=>0,vLineWidth:()=>0,fillColor:()=> '#f5f7f7'},margin:[0,0,0,5]});const lis=[...node.querySelectorAll('li')];if(lis.length)content.push({ol:lis.map(x=>x.textContent.trim()),style:'bodyText'});return}
@@ -471,13 +501,14 @@ async function htmlPdfBlob(h){
     for(const c of node.children)walk(c);
   };
   for(const c of root.children)walk(c);
+  content.push(CondorDocumentStyle.signatureBlock());
   const logo=await logoAsDataUrl();
   const def={pageSize:'A4',pageMargins:isCertificate?[56.7,42.5,56.7,42.5]:[85,70.9,85,70.9],content,defaultStyle:{font:'Roboto',fontSize:isCertificate?9:10,color:'#232b30',lineHeight:isCertificate?1.14:1.25},styles:{title:{fontSize:isCertificate?14:16,bold:true,alignment:'center',color:'#111111',characterSpacing:.35,margin:[0,0,0,isCertificate?3:5]},metaLabel:{fontSize:7,bold:true,color:'#155765'},metaValue:{fontSize:isCertificate?9:10,bold:true,color:'#232b30',margin:[0,2,0,0]},section:{fontSize:isCertificate?9.5:10,bold:true,color:'#155765',margin:[0,isCertificate?5:9,0,isCertificate?2:4]},bodyText:{fontSize:isCertificate?9:10,lineHeight:isCertificate?1.14:1.25},study:{fontSize:11,bold:true,color:'#155765'},sigLabel:{fontSize:8,bold:true}},images:logo?{logo}:undefined};
   return fitClinicalPdf(pdf,def,logo,{strict:false});
 }
 
  // Page count comes from pdfmake's dynamic footer, not an estimate from text length.
- function compactDefinition(base,scale,edge){
+ function compactDefinition(base,scale,edge,rx=false){
    function shrink(x,key){
      if(Array.isArray(x))return x.map(v=>shrink(v,key));
      if(x&&typeof x==='object'){const y={};for(const [k,v] of Object.entries(x))y[k]=shrink(v,k);return y}
@@ -487,7 +518,7 @@ async function htmlPdfBlob(h){
      return x;
    }
    const def=shrink(base);
-   def.pageMargins=[edge,edge,edge,120];
+   def.pageMargins=[edge,edge,edge,rx?120:40];
    return def;
  }
  function clinicalFooter(logo,rx,edge,scale){
@@ -498,9 +529,9 @@ async function htmlPdfBlob(h){
    let last=null,lastCount=0;
    const attempts=rx?[[1.10,32],[1,32],[.94,27],[.88,23],[.82,19],[.76,16]]:[[1,44],[.96,36],[.90,30],[.84,24],[.78,18]];
    for(const [scale,edge] of attempts){
-     let count=0;const def=compactDefinition(base,scale,edge);
+     let count=0;const def=compactDefinition(base,scale,edge,rx);
      def.background=CondorDocumentStyle.watermark(logo);
-     def.footer=(page,pages)=>{count=pages;return page===pages?clinicalFooter(logo,rx,edge,scale):{text:'Página '+page+' de '+pages,alignment:'right',fontSize:8,margin:[edge,10,edge,0]}};
+     def.footer=(page,pages)=>{count=pages;return rx&&page===pages?clinicalFooter(logo,rx,edge,scale):!rx&&pages===1?{text:''}:{text:'Página '+page+' de '+pages,alignment:'right',fontSize:8,margin:[edge,10,edge,0]}};
      const blob=await pdf.createPdf(def).getBlob();
      if(!count)throw Error('No fue posible verificar el número de páginas.');
      if(count===1)return blob;
@@ -519,12 +550,13 @@ async function htmlPdfBlob(h){
    for(const [i,raw] of meds.entries()){
      const m=CondorPrescription.prepare(raw);let q=CondorPrescription.quantity(raw);
      if(!q.ok){const suggestion=CondorPrescription.suggestQuantity(raw);const answer=prompt('Cantidad de dispensación para '+(raw.medicamento||'medicamento')+' (ej. 9 tabletas o 1 frasco). '+(suggestion?'Si la pauta es de una unidad por toma: '+CondorPrescription.label(suggestion,nw)+'. ':'')+'Si la dejas vacía, puedes completarla a mano antes de firmar.','');if(answer===null)throw Error('Impresión cancelada.');if(answer.trim()){q=CondorPrescription.quantity({...raw,cantidad_manual:answer});if(!q.ok)throw Error(q.reason)}}
+     if(q.under&&!confirm('La cantidad manual de '+raw.medicamento+' es inferior al cálculo de referencia. ¿Confirmas la cantidad para dispensar?'))throw Error('Impresión cancelada.');
      const name=[m.principio_activo,m.medicamento].filter(Boolean).filter((v,i,a)=>i===0||v.toLowerCase()!==a[0].toLowerCase()).join(' · ');
      left.push({text:(i+1)+'. '+upper(name),style:'rxMed'},lines('Cantidad',q.ok?CondorPrescription.label(q,nw):'________________ (completar antes de firmar)'));
      if(m.envase)left.push(lines('Envase',m.envase));
      right.push({text:(i+1)+'. '+upper(name),style:'rxMed'});
      // Preserve original instructions; do not print inferred or missing clinical instructions as a new prescription.
-     const info=[['Dosis',raw.dosis],['Vía',raw.via||m.via],['Frecuencia',raw.frecuencia],['Duración',raw.duracion]].filter(([,v])=>String(v||'').trim());
+     const info=[['Dosis',raw.dosis],['Vía',raw.via||m.via],['Frecuencia',raw.frecuencia],['Duración',/^\s*\d+\s*$/.test(String(raw.duracion||''))?raw.duracion+' días':raw.duracion]].filter(([,v])=>String(v||'').trim());
      if(info.length)right.push({text:info.flatMap(([k,v])=>[{text:upper(k)+': ',bold:true},upper(v)+'   ']),margin:[0,0,0,2]});
      if(m.indicaciones)right.push(lines('Indicaciones',m.indicaciones));
    }
@@ -674,7 +706,7 @@ function certForm(r,c0){
   dl.showModal();
 }
 /* ---- Buscadores y registro inteligente de catálogos ---- */
-const VIAS=['Oral','Intravenosa','Intramuscular','Subcutánea','Tópica','Inhalatoria','Oftálmica','Ótica','Nasal','Rectal','Sublingual','Vaginal'];
+const VIAS=['Oral','Intravenosa','Intramuscular','Subcutánea','Tópica','Inhalatoria','Oftálmica','Ótica','Nasal','Intranasal','Rectal','Sublingual','Vaginal'];
 const FREC=['Cada 4 horas','Cada 6 horas','Cada 8 horas','Cada 12 horas','Cada 24 horas','Una vez al día','Dos veces al día','Tres veces al día','Dosis única','Solo si hay dolor','Solo si hay fiebre'];
 const sg={t:null,el:null,items:[],kind:null,seq:0};
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
