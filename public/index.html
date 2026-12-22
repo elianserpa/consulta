@@ -136,6 +136,7 @@ body{background:#fff;color:#000}
 <dialog id="dlg"><h3>Se detectó una modificación externa</h3><p>Este paciente fue modificado desde otro equipo después de que lo abriste. Seleccione qué versión desea conservar.</p>
 <div class="row"><button id="keepMine">Conservar mi versión</button><button class="s" id="keepDisk">Conservar la guardada</button></div></dialog>
 <script src="./growth-reference.js"></script>
+<script src="./document-style.js"></script>
 <script src="./nutrition.js"></script>
 <script src="./prescription.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -453,9 +454,11 @@ async function htmlPdfBlob(h){
   const pdf=await loadPdfMake(),doc=new DOMParser().parseFromString(`<div class="doc">${h}</div>`,'text/html'),root=doc.querySelector('.doc'),content=[];
   const textNodes=doc.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(textNodes.nextNode())textNodes.currentNode.nodeValue=textNodes.currentNode.nodeValue.toLocaleUpperCase('es-EC');
   const title=root.querySelector('h1'),isCertificate=title?.textContent.trim()==='CERTIFICADO MÉDICO';if(title){content.push({text:title.textContent.trim(),style:'title'});content.push({canvas:[{type:'line',x1:0,y1:0,x2:155,y2:0,lineWidth:1,lineColor:'#b58b32'}],alignment:'center',margin:[0,0,0,isCertificate?4:8]})}
-  const meta=root.querySelector('.doc-meta');if(meta){const cells=[...meta.querySelectorAll(':scope>div')].map(x=>[{text:x.querySelector('span')?.textContent||'',style:'metaLabel'},{text:x.querySelector('strong')?.textContent||'',style:'metaValue'}]);content.push({table:{widths:['*','*'],body:[cells.map(x=>({stack:x,fillColor:'#eaf1f2',margin:[isCertificate?4:6,8,isCertificate?4:6,8]}))]},layout:{hLineWidth:()=>0,vLineWidth:()=>0},margin:[0,0,0,isCertificate?4:8]})}
+  const meta=root.querySelector('.doc-meta'),metaRows=meta?[...meta.querySelectorAll(':scope>div')].map(x=>[x.querySelector('span')?.textContent||'',x.querySelector('strong')?.textContent||'']):[];
+  const hasPatient=[...root.querySelectorAll('.doc-section-title')].some(h=>/DATOS DEL PACIENTE/i.test(h.textContent));
+  if(!hasPatient&&metaRows.length)content.push(CondorDocumentStyle.patientBoxes(metaRows,2));
   const walk=(node)=>{if(node.nodeType!==1)return; if(node.matches('.sig'))return;
-    if(node.matches('.doc-section')){const hd=node.querySelector(':scope>.doc-section-title');if(hd)content.push({text:hd.textContent.trim(),style:'section'});for(const c of node.children)if(c!==hd)walk(c);return}
+    if(node.matches('.doc-section')){const hd=node.querySelector(':scope>.doc-section-title');if(hd)content.push({text:hd.textContent.trim(),style:'section'});if(hd&&/DATOS DEL PACIENTE/i.test(hd.textContent)){const rows=[...node.querySelectorAll('.doc-fields > p')].map(p=>{const b=p.querySelector('b');const label=b?.textContent||'';return [label,p.textContent.slice(label.length).trim()]});if(rows.length){content.push(CondorDocumentStyle.patientBoxes([...metaRows,...rows],2));return}}for(const c of node.children)if(c!==hd)walk(c);return}
     if(node.matches('.doc-meta,.doc-section-title'))return;
     if(node.matches('.doc-fields')){for(const p of node.querySelectorAll(':scope>p'))content.push({text:pdfRuns(p),style:'bodyText',margin:[0,0,0,isCertificate?2:3]});return}
     if(node.matches('.doc-study')){const h3=node.querySelector('h3');if(h3)content.push({table:{widths:['*'],body:[[{text:h3.textContent.trim(),style:'study'}]]},layout:{hLineWidth:()=>0,vLineWidth:()=>0,fillColor:()=> '#f5f7f7'},margin:[0,0,0,5]});const lis=[...node.querySelectorAll('li')];if(lis.length)content.push({ol:lis.map(x=>x.textContent.trim()),style:'bodyText'});return}
@@ -489,13 +492,14 @@ async function htmlPdfBlob(h){
  }
  function clinicalFooter(logo,rx,edge,scale){
    const sigWidth=190,detail=rx?[{text:'DR. ELIAN ARMANDO SERPA LUDEÑA · MÉDICO GENERAL – 1104149818',bold:true,fontSize:8},{text:'REGISTRO ACESS: 1038-2025-3051678 · 0991315176 · ELIAN.SERPA@HOTMAIL.COM',fontSize:7.5}]:[];
-   return {stack:[{text:' ',fontSize:8,margin:[0,35,0,0]},{canvas:[{type:'line',x1:0,y1:0,x2:sigWidth,y2:0,lineWidth:.65}],alignment:rx?'center':'right',margin:[0,0,0,3]},{text:'FIRMA Y SELLO DEL PROFESIONAL',bold:true,fontSize:8},...detail,...(logo?[{image:logo,fit:[100,26],alignment:rx?'center':'right',margin:[0,3,0,0]}]:[])],alignment:rx?'center':'right',margin:[edge,0,edge,0]};
+   return {stack:[{text:' ',fontSize:8,margin:[0,35,0,0]},{canvas:[{type:'line',x1:0,y1:0,x2:sigWidth,y2:0,lineWidth:.65}],alignment:rx?'center':'right',margin:[0,0,0,3]},{text:'FIRMA Y SELLO DEL PROFESIONAL',bold:true,fontSize:8},...detail],alignment:rx?'center':'right',margin:[edge,0,edge,0]};
  }
  async function fitClinicalPdf(pdf,base,logo,{strict=false,rx=false}={}){
    let last=null,lastCount=0;
    const attempts=rx?[[1.10,32],[1,32],[.94,27],[.88,23],[.82,19],[.76,16]]:[[1,44],[.96,36],[.90,30],[.84,24],[.78,18]];
    for(const [scale,edge] of attempts){
      let count=0;const def=compactDefinition(base,scale,edge);
+     def.background=CondorDocumentStyle.watermark(logo);
      def.footer=(page,pages)=>{count=pages;return page===pages?clinicalFooter(logo,rx,edge,scale):{text:'Página '+page+' de '+pages,alignment:'right',fontSize:8,margin:[edge,10,edge,0]}};
      const blob=await pdf.createPdf(def).getBlob();
      if(!count)throw Error('No fue posible verificar el número de páginas.');
@@ -532,8 +536,7 @@ async function htmlPdfBlob(h){
    const patient=[['Paciente',nomC(d)],['Cédula',d.cedula],['Nacimiento',d.fecha_nacimiento?dmy(pd(d.fecha_nacimiento)):'' ],['Edad',d.fecha_nacimiento?edad(d.fecha_nacimiento):''],['Alergias',r.ant?.alergias||'No consta'],['Peso',c.signos_vitales?.peso?c.signos_vitales.peso+' kg':''],['Talla',c.signos_vitales?.talla?c.signos_vitales.talla+' cm':''],['Diagnóstico / CIE-10',dx]].filter(([,v])=>v!==''&&v!=null);
    const base={pageSize:'A4',pageOrientation:'landscape',defaultStyle:{font:'Roboto',fontSize:10.5,lineHeight:1.12,color:'#232b30'},styles:{rxHeading:{fontSize:12,bold:true,color:'#155765',margin:[0,0,0,6]},rxMed:{fontSize:11,bold:true,color:'#155765',margin:[0,5,0,2]}},content:[
      {text:'RECETA MÉDICA',fontSize:17,bold:true,alignment:'center',margin:[0,0,0,5]},
-     {columns:[{text:'N.º '+number,bold:true},{text:'FECHA: '+dmy(new Date(c.fecha)),alignment:'right',bold:true}],margin:[0,0,0,5]},
-     {text:patient.map(([k,v])=>[{text:upper(k)+': ',bold:true},upper(v),'    ']).flat(),margin:[0,0,0,9]},
+     CondorDocumentStyle.patientBoxes([['N.º de receta',number],['Fecha de emisión',dmy(new Date(c.fecha))],...patient].map(([k,v])=>[upper(k),upper(v)]),3),
      {table:{widths:['39%','61%'],heights:275,body:[[{stack:left},{stack:right}]]},layout:{hLineWidth:()=>0,vLineWidth:i=>i===1?.75:0,vLineColor:()=> '#70858a',vLineStyle:()=>({dash:{length:4,space:3}}),paddingLeft:()=>8,paddingRight:()=>8,paddingTop:()=>6,paddingBottom:()=>6}}
    ]};
    return fitClinicalPdf(pdf,base,logo,{strict:true,rx:true});
