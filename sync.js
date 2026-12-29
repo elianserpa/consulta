@@ -6,6 +6,8 @@ function mapUrl(raw,base,attr){
  if(attr==='src'||/^\/(archivo|guia)\//.test(url.pathname)||/\.(jpg|png|pdf)$/.test(url.pathname))return url.href;
  return '/consulta'+url.pathname+url.search+url.hash;
 }
+const guideHome=document.querySelector('link[href*="guide-search.css"]')?(document.documentElement.lang==='en'?'/en/':'/'):null;
+const guideSource=guideHome?fetch(originSite+guideHome,{credentials:'omit',signal:AbortSignal.timeout(3500)}).then(r=>{if(!r.ok)throw Error();return r.text()}).catch(()=>fetch('/consulta'+guideHome).then(r=>r.text())).catch(()=>''):null;
 async function refresh(){
  const base=originSite+location.pathname.replace(/^\/consulta/,'').replace(/index\.html$/,'');
  try{
@@ -21,8 +23,15 @@ async function refresh(){
  for(const row of doc.querySelectorAll('.office-extras [data-piece]'))if(row.querySelector('summary,strong')?.textContent==='Asistente · Dragoncito')row.hidden=true;
  document.body.replaceWith(doc.body);
  }catch{console.info('Mostrando la versión de respaldo.')}
- for(const file of ['site.js',...(document.body.classList.contains('clinic')?[...(typeof SerpaDragon==='undefined'?['dragon.js']:[]),'clinic.js']:[])]){
- await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=26';script.onload=script.onerror=done;document.head.append(script)});
+ if(guideHome){
+   const doc=new DOMParser().parseFromString((await guideSource).replace(/<img\b[^>]*>/gi,''),'text/html');
+   for(const a of doc.querySelectorAll('a.guide-card[href]')){
+     if(!a.getAttribute('href').startsWith('/consulta/'))a.href=mapUrl(a.getAttribute('href'),originSite+guideHome,'href');
+   }
+   window.guideIndex=doc;
+ }
+ for(const file of ['site.js',...((document.body.classList.contains('clinic')||document.querySelector('link[href*="guide-search.css"]'))?[...(typeof SerpaDragon==='undefined'?['dragon.js']:[]),'clinic.js']:[])]){
+ await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=27';script.onload=script.onerror=done;document.head.append(script)});
  }
  document.dispatchEvent(new Event('siteReady'));
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -33,7 +42,7 @@ if(document.body.classList.contains('clinic')&&typeof SerpaDragon!=='undefined')
  if(c.flight&&SerpaDragon.allowed(c)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const bird=document.createElement('div');
    bird.className='arrival26'+(c.motion?' lively26':'');
-   bird.innerHTML=SerpaDragon.art;
+   bird.innerHTML=SerpaDragon.paintArt(c);
    bird.setAttribute('aria-hidden','true');
    document.documentElement.append(bird);
  }

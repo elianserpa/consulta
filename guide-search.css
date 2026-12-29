@@ -1,0 +1,24 @@
+body .menu-toggle,.motion,.round,.glass,.quick a{display:grid;place-items:center;color:inherit;border:0;background:none;width:44px;height:44px;padding:0}
+.quick{position:fixed;left:22px;bottom:18px;background:#fffffff2;box-shadow:0 8px 28px #1926331f;border:1px solid var(--line);padding:4px;display:flex;z-index:12;border-radius:40px;opacity:0;visibility:hidden;transition:opacity .3s}
+.quick.visible,.quick:focus-within{visibility:visible;opacity:1}
+.quick>*{border-radius:50%}.quick>*:hover{background:var(--sky)}
+.quick>a:focus-visible,.quick button:focus-visible{outline-offset:-2px}
+body .quick{visibility:visible;opacity:1;transform:none;bottom:calc(15px + env(safe-area-inset-bottom));left:clamp(12px,2.4vw,42px)}
+.find-trigger{display:grid;place-items:center;width:44px;height:44px;background:#145d57;color:white;border:none;cursor:pointer}
+.quick .find-trigger:hover{background:#22776e}
+dialog.finder{width:min(92vw,580px);max-height:76dvh;border:none;border-radius:24px;box-shadow:0 24px 96px #003e3840;padding:20px;background:#fffcf6;color:#123f42;overflow:auto}
+dialog.finder::backdrop{background:#10383677;backdrop-filter:blur(5px)}
+.find-head,.search-helper{display:flex;align-items:center;gap:10px}
+.find-head input{width:100%;min-width:0;padding:14px;border-radius:14px;font:inherit;font-size:1rem;color:inherit;background:white;border:1px solid #8fbfb9}
+.find-head button,.search-helper button{flex:none;cursor:pointer}
+.find-notice{margin:18px 4px 10px;font-size:.85rem;color:#426868}
+.find-results{display:grid;gap:4px}
+.find-results>*{display:block;cursor:pointer;border:none;text-decoration:none;padding:14px 16px;font:500 1rem/1.45 var(--sans,system-ui);text-align:left;overflow-wrap:anywhere;border-radius:12px;color:#174344;background:white}
+.find-results .find-item:hover{background:#e6f6f1}
+.find-results .find-book{background:#135e56;color:white}
+@media(max-width:700px){body #pie{padding-bottom:92px}body .quick{left:50%;transform:translateX(-50%)}}
+@media print{body .quick,.search-helper{display:none}}
+body .quick{border:1px solid #d2e4e1;color:#145d57}
+body footer{padding-bottom:100px}
+.finder button,.quick button{cursor:pointer}
+.finder .round{border:0;background:none}

@@ -1,7 +1,7 @@
 const SerpaDragon=(()=>{
  const marker='Asistente · Dragoncito',wa='https://wa.me/message/EIVC7MHKZDDBK1';
  const defaults=(en=false)=>({
-   name:'',seconds:7,timing:2,frequency:'always',flight:true,motion:true,greet:true,
+   bodyColor:'#24b9ac',goldColor:'#edb849',name:'',seconds:7,timing:2,frequency:'always',flight:true,motion:true,greet:true,
    morning:en?'Good morning':'Buenos días',afternoon:en?'Good afternoon':'Buenas tardes',night:en?'Good evening':'Buenas noches',
    message:en?'Can I help you find something?':'¿Te ayudo a buscar algo?',
    buttons:[
@@ -40,7 +40,7 @@ const SerpaDragon=(()=>{
    const a=document.createElement('a');a.textContent=item.label;
    if(!safe(item.url))return a;
    if(item.url.startsWith('#')&&!preview){
-     a.href=item.url;
+     a.href=(document.body.classList.contains('clinic')?'':'/consulta/'+(document.documentElement.lang==='en'?'en/':''))+item.url;
      a.onclick=()=>{document.querySelector('.finder[open]')?.close();document.querySelector('.search-helper')?.setAttribute('hidden','');const target=document.getElementById(item.url.slice(1));if(target?.matches('details'))target.open=true};
    }else{
      a.href=item.url.startsWith('#')?'/consulta/'+(en?'en/':'')+item.url:item.url;
@@ -58,7 +58,7 @@ const SerpaDragon=(()=>{
    parent.replaceChildren();
    parent.className='search-helper'+(preview?' sample':'')+(c.flight?' fly':'')+(c.motion?' wave':'');
    const make=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;if(text)el.textContent=text;return el};
-   const mascot=make('button','little-dragon');mascot.type='button';mascot.innerHTML=art;mascot.onclick=open;
+   const mascot=make('button','little-dragon');mascot.type='button';mascot.innerHTML=paintArt(c);mascot.onclick=open;
    mascot.setAttribute('aria-label',en?'Search':'Buscar');
    const ask=make('button','ask-search');ask.type='button';ask.onclick=open;
    const greet=greeting(c,hour);if(greet)ask.append(make('small','',greet));
@@ -101,5 +101,11 @@ const SerpaDragon=(()=>{
       <path d="M34 69q-5 17 9 12l5-5q-2-6-10-5" fill="#ff6862"/>
       <g class="dragon-wave"><path d="M68 75Q80 86 93 66Q98 56 89 60Q84 51 82 67L72 65" fill="#ff6862"/></g>
       <path d="M56 72v12m-6-6h12" stroke="#38978c" stroke-width="4"/></svg>`;
- return {art,marker,defaults,read,safe,greeting,match,link,response,draw,allowed,remember};
+ function paintArt(c){
+   const d=defaults(),color=(v,f)=>/^#[0-9a-f]{6}$/i.test(v)?v:f;
+   const body=color(c.bodyColor,d.bodyColor),gold=color(c.goldColor,d.goldColor);
+   return art.replace(/#(?:df2840|eb3545|fa4954|ff6061|ff6862|ff8574)/g,body)
+     .replace(/#(?:ed2037|f0c16a|ffa88d)/g,gold).replaceAll('#852539','#135954').replaceAll('#411e30','#103c40');
+ }
+ return {art,paintArt,marker,defaults,read,safe,greeting,match,link,response,draw,allowed,remember};
 })();
