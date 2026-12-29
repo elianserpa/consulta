@@ -204,7 +204,7 @@
   }
   const contact=el('a','',t('Contacto','Contact'));contact.href='#contacto';nav.append(contact);
   function organizePage(){
-    const attachments=new Map(),custom=new Map();
+    const attachments=new Map(),custom=new Map();let postsTitle=t('Publicaciones','Posts');
     const order=JSON.parse(decodeURIComponent(document.body.dataset.layout||'%7B%7D')).Consultorio||[];
     const official=t('VISUALIZAR EL CERTIFICADO OFICIAL','VIEW OFFICIAL CERTIFICATE');
     const label=node=>node.querySelector('summary,strong')?.textContent||'';
@@ -226,7 +226,7 @@
         section.append(heading,item);custom.set(key,section);row.remove();
         const link=el('a','');link.href='#'+section.id;link.textContent=heading.textContent;nav.append(link);
       }else if(name.startsWith('Publicaciones · ')){
-        const h=one('#publicaciones h2');if(h)h.textContent=name.slice(16);row.remove();
+        postsTitle=name.slice(16);const h=one('#publicaciones h2');if(h)h.textContent=postsTitle;row.remove();
       }
     }
     for(const item of document.querySelectorAll('.academics > *, .courses > :not(summary), .track > .milestone,.track > .extra-block')){
@@ -239,9 +239,9 @@
       if(item.dataset.piece)card.dataset.piece=item.dataset.piece;
       if(item.dataset.course)card.dataset.course=item.dataset.course;
       if(heading.dataset.field)strong.dataset.field=heading.dataset.field;
-      const academic=!item.closest('.track'),details=el('details','training-detail');
+      const academic=!!item.closest('.courses'),details=el('details','training-detail');
       let container=card;
-      if(academic||item.matches('details')){
+      if(academic||(!item.closest('.academics')&&item.matches('details'))){
         const summary=el('summary','');summary.append(strong);details.append(summary);card.append(details);container=details;
       }else card.append(strong);
       for(const node of item.querySelectorAll(':scope > span,:scope > p,:scope > a:has(img)')){
@@ -261,6 +261,42 @@
     for(const a of document.querySelectorAll('.extra-block a[href*="/archivo/"][href$=".pdf"],.personal-body a[href$=".pdf"]'))certificate(a);
     const training=one('#formacion'),left=one('.training-label'),right=one('.track'),source=one('.profile-source');
     const groups=[hero,profile,training,courses,right,one('#habilitaciones'),one('.visit'),service,one('#programas'),one('#consultorio'),library,one('#testimonios'),one('#preguntas'),one('#apoyo'),one('#centros'),one('#publicaciones'),one('#contacto')];
+    function placeParts(){
+      const destinations=[intro,one('.profile-grid > div'),one('.academics'),courses,right,one('#habilitaciones .entries'),one('.visit'),one('#servicios .service'),one('#programas .entries'),extra,library,one('#testimonios .entries'),one('#preguntas .entries'),one('#apoyo .entries'),one('#centros .entries'),one('#publicaciones'),one('#contacto')];
+      for(const row of [...extra.querySelectorAll('[data-piece]')]){
+        const match=label(row).match(/^Bloque · (p\d+|g[a-f0-9-]+) · (text|image|pdf|fold|link) · (.+)$/s);
+        if(!match)continue;
+        const [,key,kind,name]=match;row.remove();
+        const dest=key.startsWith('g')?custom.get(key)?.querySelector('.personal-body'):destinations[Number(key.slice(1))];
+        if(!dest)continue;
+        const part=el(kind==='fold'?'details':'article','content-piece piece-'+kind);
+        const head=el(kind==='fold'?'summary':'h3','');head.textContent=name;
+        const image=row.querySelector('a:has(img)'),links=[...row.querySelectorAll('a:not(:has(img))')],body=one('p',row);
+        const pdf=links.find(a=>a.pathname.startsWith('/archivo/')&&a.pathname.endsWith('.pdf')),link=links.find(a=>a!==pdf);
+        if(kind!=='link')part.append(head);
+        if(image){
+          const img=one('img',image);img.alt=body?.textContent||name;
+          if(link)image.href=link.href;
+          part.append(image);
+        }
+        if(body)part.append(body);
+        if(pdf){pdf.textContent=t('Abrir PDF','Open PDF');part.append(pdf)}
+        if(link&&!image){link.textContent=kind==='link'?name:t('Más información','Learn more');part.append(link)}
+        if(dest.matches('.entries')&&dest.closest('section').hidden){
+          const section=dest.closest('section');section.hidden=false;
+          const a=el('a','');a.href='#'+section.id;a.textContent=one('h2',section).textContent;nav.append(a);
+        }
+        if(key==='p15'&&!one('h2',dest)){const heading=el('h2','wrap');heading.textContent=postsTitle;dest.append(heading)}
+        dest.append(part);
+      }
+      for(const section of custom.values()){
+        if(!one('.personal-body',section).childElementCount){
+          section.hidden=true;
+          nav.querySelector('a[href="#'+section.id+'"]')?.remove();
+        }
+      }
+    }
+    placeParts();
     const nodes=new Map(groups.map((n,i)=>['p'+i,n]).concat([...custom]));
     const ranked=order.filter(k=>nodes.has(k));
     const keys=[...new Set([...ranked,...nodes.keys()])];
@@ -296,8 +332,108 @@
   for(const k of ['agenda','contacto','redes']){
     const a=el('a','',icons[k]);a.href='#'+k;a.title=labels[k];a.setAttribute('aria-label',a.title);quick.append(a)
   }
+  function setupSearch(){
+    const trigger=el('button','find-trigger',svg('<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>'));
+    const prompt=t('Buscar en el sitio','Search the site');
+    trigger.type='button';trigger.title=prompt;trigger.setAttribute('aria-label',prompt);
+    quick.prepend(trigger);
+    const dialog=el('dialog','finder');dialog.setAttribute('aria-label',prompt);
+    const head=el('div','find-head'),input=el('input',''),results=el('div','find-results'),notice=el('p','find-notice');
+    notice.role='status';input.type='search';input.setAttribute('aria-label',prompt);input.placeholder=t('Busca servicios, guías o citas…','Search services, guides or appointments…');input.autocomplete='off';input.maxLength=100;
+    head.append(input,button(t('Cerrar','Close'),'close','round',()=>dialog.close()));
+    dialog.append(head,notice,results);document.body.append(dialog);
+    const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+    const clean=s=>s.replace(/\s+/g,' ').trim();
+    const entries=[];
+    function index(node,title,text,url){
+      if(!title||node?.closest('[hidden]'))return;
+      entries.push({node,title:clean(title),text:normalize(title+' '+text),url});
+    }
+    for(const node of main.querySelectorAll('h1,h2,.milestone,.content-piece,.credential,.extra-block,.service li,.guide-card,.publication-grid article,.strip>div,#contacto dt,.personal-body>p,[data-program]')){
+      if(node.closest('[hidden]')||node.closest('dialog')||node.matches('li')&&node.querySelector('.extra-block,[data-program]'))continue;
+      const heading=node.querySelector('summary,strong,h3,small')||node;
+      const text=node.matches('h1,h2')?[...node.parentElement.children].filter(n=>n.matches('p,small,.eyebrow')).map(n=>n.textContent).join(' '):node.textContent;
+      if(!node.matches('h1,h2')&&node.closest('li:has(>span[hidden])'))continue;
+      index(node,heading.textContent.slice(0,130),text,node.matches('.guide-card')?node.href:'');
+    }
+    let loaded=false;
+    async function loadGuides(){
+      if(loaded||typeof fetch!=='function')return;loaded=true;
+      const cards=[...main.querySelectorAll('a.guide-card')];
+      for(const card of cards){
+        try{
+          const u=new URL(card.href);
+          if(u.origin!==location.origin||!/^\/consulta\/(en\/)?(nutricion|cirugia|emergencia|rehabilitacion|familias)\/$/.test(u.pathname))continue;
+          let res;
+          try{res=await fetch(originSite+u.pathname.slice('/consulta'.length),{credentials:'omit',signal:AbortSignal.timeout(3500)})}catch{}
+          if(!res?.ok)res=await fetch(u.href,{credentials:'omit'});
+          if(!res.ok)continue;
+          const doc=new DOMParser().parseFromString((await res.text()).replace(/<img\b[^>]*>/gi,''),'text/html');
+          const entry=entries.find(x=>x.node===card);
+          if(entry)entry.text+=' '+normalize((doc.querySelector('article')||doc.querySelector('main'))?.textContent||'');
+          if(dialog.open&&input.value&&document.activeElement===input)paint();
+        }catch{}
+      }
+    }
+    function paint(){
+      results.replaceChildren();
+      const q=normalize(input.value).replace(/\bmaestria\b/g,'master');
+      const booking=/(^| )(contact\w*|citas?|turnos?|agend\w*|reserv\w*|whats\w*|wsp|telefono|llamar|escribir|book\w*|appoint\w*|schedule|phone|teleconsulta\w*|consultar)( |$)/.test(q);
+      if(booking||!q){
+        const a=el('a','find-book');a.href=main.querySelector('#contacto a[href*="wa.me"]')?.href||appointment.href;
+        a.target='_blank';a.rel='noopener noreferrer';a.textContent=t('Agendar una cita por WhatsApp ↗','Book an appointment on WhatsApp ↗');results.append(a);
+      }
+      const matches=q?entries.filter(x=>q.split(' ').every(w=>x.text.includes(w))).sort((a,b)=>Number(normalize(b.title).includes(q))-Number(normalize(a.title).includes(q))):entries.filter(x=>x.node?.matches('h2')&&!x.node.closest('dialog'));
+      const shown=new Set();
+      for(const x of matches){
+        if(shown.has(x.title))continue;shown.add(x.title);
+        const go=el(x.url?'a':'button','find-item');go.textContent=x.title;
+        if(x.url)go.href=x.url;
+        else go.onclick=()=>{
+          dialog.close();
+          if(x.node.matches('[data-program]')){x.node.click();return}
+          for(let n=x.node;n;n=n.parentElement)if(n.matches('details'))n.open=true;
+          const inner=x.node.querySelector('details');if(inner)inner.open=true;
+          x.node.tabIndex=-1;x.node.focus({preventScroll:true});x.node.scrollIntoView({block:'center',behavior:quiet()?'instant':'smooth'});
+        };
+        results.append(go);
+      }
+      notice.textContent=!q?t('Explora la página','Explore the site'):!results.children.length?t('Sin resultados. Prueba otra palabra.','No results. Try another word.'):t('Resultados','Results');
+    }
+    const helper=el('aside','search-helper');helper.hidden=true;
+    const dragon=el('span','little-dragon',`<svg aria-hidden="true" viewBox="0 0 104 108" fill="none" stroke="#14524f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="50" cy="99" rx="40" ry="5" fill="#114a4522" stroke="none"/>
+      <path d="M45 89Q17 105 5 79Q4 72 10 77Q25 87 33 72" fill="#43b6a4"/>
+      <path class="dragon-wing" d="M36 73Q21 46 6 53L9 74Q18 66 31 85Z" fill="#9ee6d6"/><path d="M13 58L26 73"/>
+      <path d="M41 52Q22 75 31 92Q51 103 72 91Q81 73 65 54" fill="#48bba9"/>
+      <ellipse cx="54" cy="79" rx="14" ry="16" fill="#fff2ce"/>
+      <path d="M32 91q-8 9 3 9h10q6-6-6-10m24 2q-7 8 3 8h10q4-9-8-10" fill="#62c9b7"/>
+      <g class="dragon-head">
+      <path d="M30 27Q16 8 24 5L43 21M63 20L80 5Q86 12 76 29" fill="#f0c16a"/>
+      <path d="M31 26Q3 14 13 37L24 46M78 23Q103 15 91 37L80 44" fill="#72d4bc"/>
+      <path d="M24 47Q14 17 49 15Q87 9 85 45Q91 66 54 66Q25 65 24 47" fill="#65d5bf"/>
+      <path d="M45 18L51 6L58 16" fill="#f0c16a"/>
+      <ellipse cx="56" cy="53" rx="24" ry="12" fill="#e2faec" stroke="none"/>
+      <g class="dragon-eyes" fill="#123f41" stroke="none"><ellipse cx="39" cy="37" rx="5" ry="7"/><ellipse cx="71" cy="36" rx="5" ry="7"/><circle cx="40" cy="34" r="2" fill="white"/><circle cx="72" cy="33" r="2" fill="white"/></g>
+      <path d="M51 54Q57 60 64 53M50 48h1m12 0h1"/><path d="M29 46h5m43-1h4" stroke="#f09b80" stroke-width="4"/></g>
+      <path d="M34 69q-5 17 9 12l5-5q-2-6-10-5" fill="#64d2bb"/>
+      <g class="dragon-wave"><path d="M68 75Q80 86 93 66Q98 56 89 60Q84 51 82 67L72 65" fill="#64d2bb"/></g>
+      <path d="M56 72v12m-6-6h12" stroke="#38978c" stroke-width="4"/></svg>`);
+    const ask=el('button','ask-search');ask.type='button';ask.textContent=t('¿Te ayudo a buscar algo?','Can I help you find something?');
+    const dismiss=button(t('Cerrar ayuda','Dismiss help'),'close','round',hide);
+    helper.append(dragon,ask,dismiss);document.body.append(helper);
+    function hide(){helper.hidden=true;try{sessionStorage.setItem('serpa-help','1')}catch{}}
+    function open(){hide();toggleMenu(false);paint();dialog.showModal();input.focus();loadGuides()}
+    trigger.onclick=ask.onclick=open;
+    input.oninput=paint;dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+    if(typeof window.setTimeout==='function')window.setTimeout(()=>{
+      try{if(sessionStorage.getItem('serpa-help'))return}catch{}
+      if(!document.hidden&&!one('dialog[open]')&&!nav.classList.contains('shown')){helper.hidden=false;try{sessionStorage.setItem('serpa-help','1')}catch{}}
+    },60000);
+  }
+  setupSearch();
   const small=matchMedia('(max-width:1050px)');
-  function placeQuick(){(small.matches?nav:document.body).append(quick)}
+  function placeQuick(){document.body.append(quick)}
   small.addEventListener('change',placeQuick);placeQuick();
   const scrollLabel=el('a','explore',icons.scroll+t('Conóceme','About me'));scrollLabel.href='#consulta';one('.hero-inner').append(scrollLabel);
   document.addEventListener('siteReady',()=>display(slide));

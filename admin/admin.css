@@ -201,3 +201,25 @@ dialog.translate{width:min(94vw,660px);max-height:90dvh;padding:clamp(18px,4vw,3
 .cert-options legend{font-weight:600;color:#205953;padding:0 6px}
 .cert-options select,.cert-options input,.translate.guide-form input,dialog.translate .guide-form select{width:100%;min-width:0;box-sizing:border-box}
 .studio .rename-current{font-size:.84rem;padding:8px 12px}
+.studio .toolbox{display:grid;gap:14px;margin:12px 0 20px}
+.studio .toolbox.tiles{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.studio .toolbox .insert-tool{color:#134946;background:#fff;border:1px solid #d6e7e2;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .2s;box-shadow:0 4px 14px #164c4108}
+.studio .toolbox.tiles .insert-tool{border-radius:18px;flex-direction:column;gap:12px;padding:22px 12px;font:500 .95rem/1.3 system-ui;min-height:132px}
+.studio .tool-icon{display:grid;place-items:center;background:#e3f5ef;color:#14635b;border-radius:50%;width:46px;height:46px;flex:none}
+.studio .toolbox .insert-tool:nth-child(3n) .tool-icon{background:#fff3da;color:#90631c}
+.studio .toolbox.bubbles{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.studio .toolbox.bubbles .insert-tool{padding:2px;border-radius:50%;position:relative}
+.studio .toolbox.bubbles .tool-icon{width:39px;height:39px}
+.studio .toolbox.bubbles .insert-tool span:last-child{display:none}
+.studio .toolbox .insert-tool:hover,.studio .toolbox .insert-tool:focus-visible{transform:translateY(-2px);background:#eefaf5;border-color:#317e70}
+.studio .toolbox.bubbles .insert-tool:is(:hover,:focus-visible) span:last-child{display:block;position:absolute;background:#113f41;color:white;font:500 .82rem system-ui;white-space:nowrap;padding:7px 12px;border-radius:9px;bottom:110%;right:0;z-index:5}
+.studio .part-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid #dce8e3;padding:12px;border-radius:14px;background:white;margin-bottom:9px;cursor:grab}
+.studio .part-row>div{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.studio .part-row small,.studio .part-row strong{display:block}
+.studio .part-row small{font-size:.78rem;color:#876832}
+.studio .part-row .button{padding:7px 10px}
+.studio .part-editor{padding:22px;border-radius:15px;background:white;margin-bottom:14px}
+@media(max-width:500px){.studio .toolbox.tiles{grid-template-columns:1fr 1fr}.studio .toolbox.bubbles{gap:5px}.studio .toolbox.bubbles .tool-icon{width:35px;height:35px}.studio .toolbox.bubbles .insert-tool:nth-child(-n+3) span:last-child{right:auto;left:0}}
+.studio .compact-add .tool-icon{width:27px;height:27px;margin-right:7px}
+.studio .compact-add .tool-icon svg{width:17px}
+.studio .part-row .button{min-width:36px}
