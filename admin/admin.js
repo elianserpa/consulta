@@ -1,3 +1,43 @@
+async function suggestEnglish(values,inputs,notice,retry,dialog){
+ const options={sourceLanguage:'es',targetLanguage:'en'};
+ let translator;
+ retry.hidden=true;
+ if(!globalThis.Translator?.create){
+   notice.textContent='Este navegador no ofrece traducción local. Escribe el inglés o usa el texto anterior.';
+   return;
+ }
+ try{
+   notice.textContent='Comprobando la traducción local…';
+   const available=await Translator.availability(options);
+   if(available==='unavailable')throw Error();
+   notice.textContent=available==='available'?'Preparando la sugerencia…':'Preparando el paquete de idiomas en este dispositivo…';
+   translator=await Translator.create({...options,monitor(m){
+    m.addEventListener('downloadprogress',e=>{notice.textContent='Descargando idiomas en este dispositivo · '+Math.round(e.loaded*100)+' %'});
+   }});
+   let failed=false;
+   for(const [key,input] of Object.entries(inputs)){
+     if(!dialog.open)return;
+     if(input.value||input.dataset.touched)continue;
+     const src=values[key].trim();
+     try{
+       const parts=src.match(/[\s\S]{1,1600}(?:\s+|$)|[\s\S]{1,1600}/g)||[];
+       const translated=[];
+       for(const part of parts){
+         if(!dialog.open)return;
+         translated.push(await translator.translate(part.trim())+(part.match(/\s+$/)?.[0]||''));
+       }
+       const text=translated.join('').trim();
+       if(!text||text.length>input.maxLength)throw Error();
+       if(dialog.open&&!input.dataset.touched&&!input.value)input.value=text;
+     }catch{failed=true}
+   }
+   notice.textContent=failed?'Revisa la sugerencia y completa los campos que faltan.':'Revisa el inglés antes de publicar, en especial los términos médicos y las cifras.';
+   retry.hidden=!failed;
+ }catch{
+   notice.textContent='No se pudo iniciar la traducción local. Puedes escribir el texto o volver a intentarlo.';
+   retry.hidden=false;
+ }finally{translator?.destroy?.()}
+}
 function reviewEnglish(values,existing={},limits={}){
  return new Promise((resolve,reject)=>{
   const dialog=document.createElement('dialog'),form=document.createElement('form');
@@ -5,10 +45,12 @@ function reviewEnglish(values,existing={},limits={}){
   const add=(tag,text,parent=form)=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node};
   add('h2','Versión en inglés').id='reviewTitle';
   add('p','Revisa la traducción antes de publicar ambos idiomas. Si cancelas, se conserva tu edición en el formulario.');
+  const notice=add('output','');notice.role='status';
+  const retry=add('button','Iniciar traducción local');retry.type='button';retry.className='button outline';retry.hidden=true;
   const inputs={};
   for(const [key,value] of Object.entries(values)){
    if(!value?.trim())continue;
-   const name=({title:'Título',summary:'Resumen',body:'Contenido',label:'Botón',value:'Texto'})[key]||key;
+   const name=({institution:'Universidad o instituto',title:'Título',summary:'Resumen',body:'Contenido',label:'Botón',value:'Texto'})[key]||key;
    add('small','🇪🇨 '+name+' en español');
    add('blockquote',value);
    const label=add('label','🇺🇸 '+name+' en inglés');
@@ -19,7 +61,7 @@ function reviewEnglish(values,existing={},limits={}){
    if(existing[key]){
     const use=add('button','Usar y revisar la versión anterior');
     use.type='button';use.className='button outline';
-    use.onclick=()=>{field.value=existing[key];field.focus()};
+    use.onclick=()=>{field.dataset.touched="yes";field.value=existing[key];field.focus()};
    }
    inputs[key]=field;
   }
@@ -36,6 +78,8 @@ function reviewEnglish(values,existing={},limits={}){
   };
   dialog.onclose=()=>{dialog.remove();reject(Error('No se publicó ningún cambio.'))};
   dialog.append(form);document.body.append(dialog);dialog.showModal();
+  retry.onclick=()=>suggestEnglish(values,inputs,notice,retry,dialog);
+  retry.onclick();
  });
 }
 
@@ -213,6 +257,47 @@ function startEditor() {
     return node;
   };
 
+  function degreeInputs(form,detail='',registration='',date=''){
+    const institute=control(form,'Universidad o instituto',detail,'text',500);
+    institute.required=true;
+    const line=element('div');line.className='degree-line';form.append(line);
+    const code=control(line,'Código o registro (opcional)',registration,'text',160);
+    const when=control(line,'Fecha de expedición (opcional)',date,'text',80);
+    when.placeholder='AAAA o DD/MM/AAAA';
+    return ()=>({institution:institute.value.trim(),code:code.value.trim(),date:when.value.trim()});
+  }
+  function degreeCard(id){
+    const lang=state.fields[id][4];
+    const keys=['degree','degree-detail','acess'].map(k=>'training-'+k+'-'+lang);
+    const read=k=>state.edits[k]??state.fields[k][2];
+    const previous=keys.map(read),hidden=!!state.edits['hide:'+id];
+    const card=element('details');card.className='edit-field';card.dataset.key=id;card.dataset.kind='text';
+    const caption=element('summary');caption.append(element('small',hidden?'Oculto':'Título'),element('span',previous.filter(Boolean).join(' · ')));
+    const form=element('form');form.className='guide-form';
+    const title=control(form,'Título académico',previous[0],'text',500);title.required=true;
+    const date=state.edits['degree-date-'+lang]||'';
+    const suffix=date?' · '+date:'';
+    const registration=date&&previous[2]===date?'':suffix&&previous[2].endsWith(suffix)?previous[2].slice(0,-suffix.length):previous[2];
+    const readDetails=degreeInputs(form,previous[1],registration,date);
+    const buttons=element('div');buttons.className='actions';
+    const feedback=element('output');feedback.role='status';
+    const save=action(lang==='es'?'Revisar y publicar':'Publicar cambios',null,true);save.type='submit';
+    async function send(restore){
+      save.disabled=true;
+      try{
+        const data={title:title.value.trim(),...readDetails()};
+        const en=!restore&&lang==='es'?await reviewEnglish({title:data.title,institution:data.institution},{title:read(state.pairs[id]),institution:read(state.pairs[keys[1]])},{title:500,institution:500}):undefined;
+        await api('degree',{lang,restore,data,en});
+        await refresh();showCategory(selected);status.textContent='Formación académica actualizada.';
+      }catch(err){feedback.textContent=err.message}finally{save.disabled=false}
+    }
+    buttons.append(save,action('Restaurar original',()=>{if(confirm('¿Restaurar la ficha original?'))send(true)}),action(hidden?'Volver a mostrar':'Quitar de la página',async()=>{
+      try{await api('visibility',{id,hidden:!hidden});await refresh();showCategory(selected)}catch(err){feedback.textContent=err.message}
+    }));
+    form.onsubmit=e=>{e.preventDefault();send(false)};
+    form.append(buttons,feedback);card.append(caption,form);
+    return {card,id,filter(q){card.hidden=!normalize(previous.join(' ')+' título universidad instituto código fecha').includes(q);return !card.hidden}};
+  }
   function fieldCard(id,[,kind,fallback,label,lang,original]) {
     const card = element('details');
     card.className = 'edit-field';card.dataset.kind=kind;card.dataset.key=id;
@@ -551,7 +636,9 @@ function startEditor() {
       const heading=control(form,certificate?'Nombre del certificado':section==='Formación continua'?'Nombre del curso':'Título',b.title);heading.required=true;
       const fold=element('input');fold.type='checkbox';fold.checked=!!b.fold;
       const mode=element('label','Mostrar como desplegable');if(section==='Formación académica'){fold.checked=false;mode.hidden=true}mode.prepend(fold);form.append(mode);
-      const body=control(form,section==='Formación continua'?'Institución, fecha y detalles':'Descripción',b.body,'textarea',16000);body.rows=4;
+      const academic=section==='Formación académica';
+      const details=academic?degreeInputs(form,b.institution??b.body??'',b.code,b.date):null;
+      const body=control(form,section==='Formación continua'?'Institución, fecha y detalles':'Descripción',b.body,'textarea',16000);body.rows=4;if(academic)body.parentElement.hidden=true;
       const file=control(form,section==='Formación continua'?'Certificado público · PDF hasta 1,4 MB':'Archivo público opcional · PDF hasta 1,4 MB o JPG, PNG, WebP hasta 640 KB','','file');
       file.accept='application/pdf,image/jpeg,image/png,image/webp';
       let clear=false;
@@ -573,8 +660,11 @@ function startEditor() {
             if(f.size>(f.type==='application/pdf'?1400000:640000))throw Error('El archivo supera el tamaño permitido.');
             upload=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Error de lectura'));reader.readAsDataURL(f)});
           }
-          const en=lang==='es'?await reviewEnglish({title:heading.value,body:body.value,label:label.value},b.en||{},{title:160,body:16000,label:100}):undefined;
-          await api('block',{id,en,order:getOrder(),section,lang,title:heading.value.trim(),body:body.value,url:url.value.trim(),label:label.value,fold:fold.checked,upload,clear});
+          const info=details?.();
+          if(academic)body.value=[info.institution,info.code,info.date].filter(Boolean).join(' · ');
+          const en=lang==='es'?await reviewEnglish({title:heading.value,...(academic?{institution:info.institution}:{body:body.value}),label:label.value},b.en||{},{title:160,institution:500,body:16000,label:100}):undefined;
+          if(academic&&en)en.body=[en.institution,info.code,info.date].filter(Boolean).join(' · ');
+          await api('block',{id,en,...info,order:getOrder(),section,lang,title:heading.value.trim(),body:body.value,url:url.value.trim(),label:label.value,fold:fold.checked,upload,clear});
           await refresh();search.value='';showCategory(selected);status.textContent='Contenido publicado.';
         }catch(err){msg.textContent=err.message}finally{save.disabled=false}
       };
@@ -628,7 +718,8 @@ function startEditor() {
     languageLabel.hidden = !items.some(([,row])=>row[4]==='en');
     title.textContent = displayName(category);
     visibleFields = items.filter(([,row])=>languageLabel.hidden || !row[4] || row[4]===language.value)
-      .map(([id,row])=>fieldCard(id,category==="Botones y enlaces"?[...row.slice(0,3),row[0]+" · "+row[3],...row.slice(4)]:row));
+      .filter(([id])=>category!=='Formación académica'||!/^training-(degree-detail|acess)-/.test(id))
+      .map(([id,row])=>category==='Formación académica'&&row[3]==='Título'?degreeCard(id):fieldCard(id,category==="Botones y enlaces"?[...row.slice(0,3),row[0]+" · "+row[3],...row.slice(4)]:row));
     fieldList.replaceChildren(...visibleFields.map(({card})=>card));
     if(category==='Portada'){
       const label=fieldList.querySelector('[data-key$="html-8"] small');

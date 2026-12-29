@@ -174,5 +174,8 @@ dialog.translate{width:min(94vw,660px);max-height:90dvh;padding:clamp(18px,4vw,3
 .translate blockquote{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24vh;overflow:auto;padding:14px;border-left:3px solid #bb924b;background:#fbf8ef}
 .translate textarea{width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #7ca49f;font:inherit}
 .translate .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.degree-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.translate output{padding:12px 14px;background:#edf7f5;color:#164f48;border-radius:10px;line-height:1.45}
+@media(max-width:560px){.degree-line{grid-template-columns:1fr}}
 
 .studio [hidden]{display:none!important}
