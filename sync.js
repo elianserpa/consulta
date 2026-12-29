@@ -21,6 +21,19 @@ async function refresh(){
  }
  for(const style of doc.head.querySelectorAll('style'))if(style.textContent.startsWith(':root{'))document.head.append(style);
  for(const row of doc.querySelectorAll('.office-extras [data-piece]'))if(row.querySelector('summary,strong')?.textContent==='Asistente · Dragoncito')row.hidden=true;
+ // Keep uploads inside the page while the viewer script initializes.
+ document.addEventListener('click',function pendingUpload(e){
+   if(typeof previewUpload==='function'){
+     document.removeEventListener('click',pendingUpload,true);
+     return;
+   }
+   const a=e.target.closest('a[href]');
+   if(!a||a.origin!==originSite||!/^\/archivo\/[^/]+\/[^/]+\.(pdf|img|png|jpe?g|gif|webp|avif)$/i.test(a.pathname))return;
+   e.preventDefault();
+   document.addEventListener('siteReady',()=>{
+     if(typeof previewUpload==='function')previewUpload({target:a,preventDefault(){}});
+   },{once:true});
+ },true);
  document.body.replaceWith(doc.body);
  }catch{console.info('Mostrando la versión de respaldo.')}
  if(guideHome){
@@ -31,7 +44,7 @@ async function refresh(){
    window.guideIndex=doc;
  }
  for(const file of ['site.js',...((document.body.classList.contains('clinic')||document.querySelector('link[href*="guide-search.css"]'))?[...(typeof SerpaDragon==='undefined'?['dragon.js']:[]),'clinic.js']:[])]){
- await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=27';script.onload=script.onerror=done;document.head.append(script)});
+ await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=28';script.onload=script.onerror=done;document.head.append(script)});
  }
  document.dispatchEvent(new Event('siteReady'));
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();

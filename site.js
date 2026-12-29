@@ -146,7 +146,7 @@ function previewUpload(event){
     stop.signal.addEventListener('abort',()=>task?.destroy());
     (async()=>{
       const lib=await import('/consulta/vendor/pdf.min.mjs');
-      lib.GlobalWorkerOptions.workerSrc='/consulta/vendor/pdf.worker.min.mjs';
+      lib.GlobalWorkerOptions.workerSrc='/consulta/vendor/pdf.worker.min.mjs?v=41038';
       {
         const res=await fetch("/consulta/"+path,{...options,cache:"no-store"});
         if(res.status===404){
