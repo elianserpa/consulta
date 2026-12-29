@@ -21,7 +21,7 @@ async function refresh(){
  document.body.replaceWith(doc.body);
  }catch{console.info('Mostrando la versión de respaldo.')}
  for(const file of ['site.js',...(document.body.classList.contains('clinic')?['clinic.js']:[])]){
- await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=20';script.onload=script.onerror=done;document.head.append(script)});
+ await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=22';script.onload=script.onerror=done;document.head.append(script)});
  }
  document.dispatchEvent(new Event('siteReady'));
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();

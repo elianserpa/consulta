@@ -234,7 +234,7 @@ function startEditor() {
   }
   const originals=['Nutrición','Ejercicios y rehabilitación','Padres de familia','Cirugía','Emergencia'];
   const optionalSections=['Habilitaciones','Programas de salud','Apoyo al paciente','Centros de atención','Preguntas frecuentes','Testimonios'];
-  const displayName=s=>({'Formación y experiencia':'Experiencia profesional','Formación continua':'Cursos y formación continua'})[s]||s;
+  const displayName=s=>({'Habilitaciones':'Acreditaciones Internacionales','Formación y experiencia':'Experiencia profesional','Formación continua':'Cursos y formación continua'})[s]||s;
   const menu=[
     ['Página principal',['Menú','Portada','Perfil profesional','Formación académica','Formación continua','Formación y experiencia','Habilitaciones','Datos de consulta','Servicios','Programa de peso','Programas de salud','Consultorio','Biblioteca','Mis guías','Testimonios','Preguntas frecuentes','Apoyo al paciente','Centros de atención','Publicaciones','Contacto','Pie de página']],
     ['Ajustes generales',['Imágenes','Botones y enlaces','Colores']]
@@ -551,13 +551,19 @@ function startEditor() {
     const menuLink=section==='Menú';
     const area=element('div'),bar=element('div'),slot=element('div');
     bar.className='actions';area.append(bar,slot);fieldList.prepend(area);
-    const name=({'Servicios':'servicio','Biblioteca':'recurso','Perfil profesional':'información','Formación académica':'título','Formación y experiencia':'experiencia','Formación continua':'curso','Habilitaciones':'habilitación','Programas de salud':'programa','Testimonios':'testimonio','Preguntas frecuentes':'pregunta','Centros de atención':'centro','Menú':'enlace'})[section]||'contenido';
+    const name=({'Servicios':'servicio','Biblioteca':'recurso','Perfil profesional':'información','Formación académica':'título','Formación y experiencia':'experiencia','Formación continua':'curso','Habilitaciones':'acreditación','Programas de salud':'programa','Testimonios':'testimonio','Preguntas frecuentes':'pregunta','Centros de atención':'centro','Menú':'enlace'})[section]||'contenido';
     bar.append(action('Añadir '+name,()=>edit({fold:section==='Preguntas frecuentes'}),true));
-    if(!menuLink&&section!=='Formación académica'&&section!=='Preguntas frecuentes')bar.append(action('Añadir desplegable',()=>edit({fold:true})));
+    if(!menuLink&&section!=='Habilitaciones'&&section!=='Formación académica'&&section!=='Preguntas frecuentes')bar.append(action('Añadir desplegable',()=>edit({fold:true})));
     if(section==='Formación académica')bar.append(action('Editar cursos',()=>openSection('Formación continua')));
     if(section==='Perfil profesional')bar.append(action('Añadir certificado',()=>edit({fold:true},true)));
     if(section==='Biblioteca')bar.append(action('Gestionar guías',()=>showCategory('Mis guías')));
-    const blocks=Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section===section&&b.lang===lang).sort((a,b)=>a.created-b.created);
+    const allRecords=Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section===section&&b.lang===lang).sort((a,b)=>a.created-b.created);
+    const references=new Map();
+    const blocks=allRecords.filter(b=>{
+      const match=section==='Habilitaciones'&&b.title.match(/^Referencia · ([a-f0-9-]{36})$/);
+      if(match){references.set(match[1],b);return false}
+      return true;
+    });
     const preview=element('a','Ver sección');
     if(optionalSections.includes(section)&&!blocks.length){
       preview.hidden=true;
@@ -574,10 +580,13 @@ function startEditor() {
     title.parentElement.append(preview);
     for(const b of blocks){
       const row=element('div');row.className='guide-row';
-      row.append(element('strong',(b.fold?'Desplegable · ':'')+b.title),action('Editar',()=>edit(b)),action('Eliminar',async event=>{
+      if(section==='Habilitaciones'&&b.file?.endsWith('.img')){
+        const icon=element('img');icon.className='asset-thumb';icon.alt='';icon.src=media(b.file);row.append(icon);
+      }
+      row.append(element('strong',(b.fold&&section!=='Habilitaciones'?'Desplegable · ':'')+b.title),action('Editar',()=>edit(b)),action('Eliminar',async event=>{
         if(!confirm('¿Eliminar «'+b.title+'» y su archivo?'))return;
         event.target.disabled=true;
-        try{await api('block',{id:b.id,remove:true});await refresh();showCategory(selected)}
+        try{await api('block',{id:b.id,remove:true});if(references.has(b.id))await api('block',{id:references.get(b.id).id,remove:true});await refresh();showCategory(selected)}
         catch(err){event.target.disabled=false;alert(err.message)}
       }));
       row.dataset.block='b'+b.id;area.append(row);
@@ -628,7 +637,91 @@ function startEditor() {
       for(const item of layout.items)if(rows.has(item.id))fieldList.append(...rows.get(item.id));
     };
     sortRows();layout.button.addEventListener('published',sortRows);
+    function credentialEditor(b){
+      const id=b.id||crypto.randomUUID(),reference=references.get(id);
+      const originalPdf=b.file?.endsWith('.pdf')?b.file:'';
+      const oldImage=b.file?.endsWith('.img')?b.file:'';
+      const oldFile=reference?.file||originalPdf;
+      const imageLink=reference?reference.url:b.url;
+      const form=element('form');form.className='guide-form picture credential-editor';slot.replaceChildren(form);
+      form.append(element('h3',b.id?'Editar acreditación':'Nueva acreditación'));
+      const position=layout.choose(form,'b'+id);
+      function group(name){
+        const part=element('fieldset');part.append(element('legend',name));form.append(part);return part;
+      }
+      function choice(parent,text,options,value){
+        const label=element('label',text),select=element('select');
+        for(const [v,name] of options)select.add(new Option(name,v));
+        select.value=value;label.append(select);parent.append(label);return select;
+      }
+      const first=group('1 · Insignia');
+      const preview=element('img');preview.alt='Vista previa de la insignia';preview.hidden=!oldImage;
+      if(oldImage)preview.src=media(oldImage);
+      first.append(preview);
+      const photo=control(first,'Imagen · JPG, PNG o WebP hasta 640 KB','','file');photo.accept='image/jpeg,image/png,image/webp';
+      let clear=false,clearFile=false;
+      if(oldImage)first.append(action('Quitar imagen',e=>{photo.value='';preview.hidden=true;clear=true;e.target.remove()}));
+      photo.onchange=()=>{if(photo.files[0]){preview.src=URL.createObjectURL(photo.files[0]);preview.hidden=false}};
+      const mode=choice(first,'Al tocar la imagen',[['zoom','Ampliar imagen'],['url','Abrir enlace de referencia']],imageLink?'url':'zoom');
+      const url=control(first,'URL de referencia de la imagen',imageLink||'','url',2048);
+      const second=group('2 · Información desplegable');
+      const name=control(second,'País o nombre de la certificación',b.title||'','text',160);name.required=true;
+      const body=control(second,'Información que aparece al abrir el título',b.body||'','textarea',16000);body.rows=7;
+      const third=group('3 · Certificado oficial');
+      const file=control(third,'PDF público independiente · hasta 1,4 MB','','file');file.accept='application/pdf';
+      if(oldFile){
+        const current=element('a','Ver PDF actual');current.href=media(oldFile);current.target='_blank';current.rel='noopener';
+        third.append(current,action('Quitar PDF',e=>{clearFile=true;file.value='';current.remove();e.target.remove();sync()}));
+      }
+      const route=choice(third,'Destino de «VISUALIZAR EL CERTIFICADO OFICIAL»',[['pdf','Abrir el PDF'],['url','Abrir una página web'],['none','No mostrar el enlace']],b.url?'url':oldFile&&(!reference||reference.fold)?'pdf':'none');
+      const target=control(third,'URL del certificado oficial',b.url||'','url',2048);
+      function sync(){
+        for(const [field,show] of [[url,mode.value==='url'],[target,route.value==='url']]){
+          field.parentElement.hidden=!show;field.disabled=!show;field.required=show;field.placeholder='https://…';
+        }
+        file.required=route.value==='pdf'&&(!oldFile||clearFile);
+      }
+      mode.onchange=route.onchange=sync;file.onchange=()=>{if(file.files.length)route.value='pdf';sync()};sync();
+      const save=action(lang==='es'?'Revisar y publicar':'Publicar',null,true);save.type='submit';
+      const msg=element('output');msg.role='status';
+      const actions=element('div');actions.className='actions';actions.append(save,action('Cancelar',()=>slot.replaceChildren()));form.append(msg,actions);
+      form.onsubmit=async e=>{
+        e.preventDefault();save.disabled=true;let saved=false;
+        try{
+          const link=mode.value==='url'?url.value.trim():'';
+          const official=route.value==='url'?target.value.trim():'';
+          if([link,official].some(x=>x&&!/^https:\/\//i.test(x)))throw Error('Usa direcciones HTTPS.');
+          if(link&&!photo.files[0]&&(!oldImage||clear))throw Error('Añade la imagen para utilizar su enlace.');
+          if(originalPdf&&photo.files[0]&&!file.files[0]&&!clearFile)throw Error('Vuelve a seleccionar el PDF original para conservarlo junto a la imagen.');
+          const upload=photo.files[0]?await imageSource(photo,''):'';
+          if(upload&&!/^data:image\/(jpeg|webp|png);/.test(upload))throw Error('Elige una imagen JPG, PNG o WebP.');
+          let pdf='';
+          if(file.files[0]){
+            if(file.files[0].size>1400000)throw Error('El PDF supera 1,4 MB.');
+            pdf=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>fail(Error('No se pudo leer el PDF.'));r.readAsDataURL(file.files[0])});
+            if(!pdf.startsWith('data:application/pdf;base64,JVBERi0'))throw Error('Selecciona un PDF válido.');
+          }
+          const values={title:name.value.trim(),body:body.value.trim()};
+          if(!values.title)throw Error('Escribe el país o el nombre de la certificación.');
+          const en=lang==='es'?await reviewEnglish(values,b.en||{},{title:160,body:16000}):undefined;
+          msg.textContent='Publicando…';
+          const refTitle='Referencia · '+id;
+          const showPdf=route.value==='pdf',refId=reference?.id||crypto.randomUUID();
+          const label=showPdf?'PDF':'Referencia';
+          const text='VISUALIZAR EL CERTIFICADO OFICIAL';
+          if(en)en.label='VIEW OFFICIAL CERTIFICATE';
+          await api('block',{id,section,lang,...values,en,order:position(),label:text,url:official,fold:true,upload,clear:originalPdf?clearFile||!!pdf:clear});
+          saved=true;
+          if(reference||pdf||link!==official||oldFile){
+            await api('block',{id:refId,section,lang,title:refTitle,body:'',url:link,label,fold:showPdf,upload:pdf,clear:clearFile,en:lang==='es'?{title:refTitle,label}:undefined});
+          }
+          await refresh();showCategory(selected);status.textContent='Acreditación publicada.';
+        }catch(err){if(saved){b.id=id;msg.textContent='Se guardó la ficha. Revisa los archivos y enlaces antes de volver a publicar. '+err.message}else msg.textContent=err.message}finally{save.disabled=false}
+      };
+      form.scrollIntoView({block:'start'});
+    }
     function edit(b,certificate=false){
+      if(section==='Habilitaciones')return credentialEditor(b);
       const id=b.id||crypto.randomUUID();
       const form=element('form');form.className='guide-form picture';slot.replaceChildren(form);
       form.append(element('h3',certificate?'Nuevo certificado':b.id?'Editar elemento':b.fold?'Nuevo desplegable':'Añadir '+name));
@@ -691,8 +784,8 @@ function startEditor() {
     panel.querySelector('#workspace').dataset.mode=category;
     const key=language.value;
     for(const b of categories.querySelectorAll('button')){
-      if(!optionalSections.includes(b.textContent))continue;
-      const populated=Object.entries(state.edits).some(([k,v])=>k.startsWith('block:')&&JSON.parse(v).lang===key&&JSON.parse(v).section===b.textContent);
+      const categoryKey=optionalSections.find(s=>displayName(s)===b.textContent);if(!categoryKey)continue;
+      const populated=Object.entries(state.edits).some(([k,v])=>k.startsWith('block:')&&JSON.parse(v).lang===key&&JSON.parse(v).section===categoryKey);
       b.classList.toggle('empty-section',!populated);b.title=populated?'':'Sección oculta hasta añadir contenido';
     }
     for (const button of categories.querySelectorAll('button')) {
@@ -746,6 +839,7 @@ function startEditor() {
   }));
   async function refresh() {
     state = await api('data');
+    for(const [key,title] of [['heading-habilitaciones-es','Acreditaciones Internacionales'],['heading-habilitaciones-en','International Accreditations']])if(state.fields[key])state.fields[key][2]=title;
     const posts = panel.querySelector('#posts');
     publications.querySelector('.post-order')?.remove();
     if(state.posts.length>1){const sort=placement('Publicaciones','es').button;sort.classList.add('post-order');posts.before(sort)}

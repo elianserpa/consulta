@@ -139,6 +139,60 @@
     const link=el('a',''),heading=one('#'+id+' h2');
     if(!heading.hidden){link.textContent=heading.textContent;link.href='#'+id;nav.append(link)}
   }
+  function renderAccreditations(){
+    const section=one('#habilitaciones'),header=one('h2',section);
+    if(/^(Habilitaciones internacionales|International registrations)$/i.test(header.textContent.trim()))
+      header.textContent=t('Acreditaciones Internacionales','International Accreditations');
+    const attachments=new Map();
+    const records=[...section.querySelectorAll('[data-piece]')];
+    const title=node=>node.querySelector('summary,strong').textContent.trim();
+    const web=node=>node&&[...node.querySelectorAll('a')].find(a=>!a.querySelector('img')&&!/\.pdf$/i.test(a.pathname.split('/archivo/')[1]||'')&&a.protocol==='https:')?.href;
+    const pdf=node=>node&&[...node.querySelectorAll('a')].find(a=>a.pathname.startsWith('/archivo/')&&a.pathname.endsWith('.pdf'))?.href;
+    for(const row of records){
+      const match=title(row).match(/^Referencia · ([a-f0-9-]{36})$/);
+      if(match){attachments.set('b'+match[1],row);row.remove()}
+    }
+    function external(url){
+      const a=el('a','');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+    }
+    for(const row of records.filter(x=>x.parentNode)){
+      const meta=attachments.get(row.dataset.piece);
+      const name=title(row),image=one('img',row),body=one('p',row)?.textContent||'';
+      const file=pdf(meta)||pdf(row);
+      const destination=web(row)||(!meta||meta.matches('details')?file:null);
+      const imageUrl=meta?web(meta):web(row);
+      const card=el('article','credential');card.dataset.piece=row.dataset.piece;
+      if(image){
+        const trigger=imageUrl?external(imageUrl):el('button','');
+        trigger.className='badge-view';
+        trigger.setAttribute('aria-label',(imageUrl?t('Abrir referencia','Open reference'):t('Ampliar imagen','Enlarge image'))+' · '+name);
+        if(!imageUrl){
+          trigger.type='button';
+          trigger.onclick=()=>{
+            const modal=el('dialog','badge-zoom'),close=button(t('Cerrar','Close'),'close','round',()=>modal.close());
+            modal.setAttribute('aria-label',name);
+            const large=image.cloneNode();large.loading='eager';
+            modal.append(close,large);document.body.append(modal);
+            modal.onclose=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.close()};
+            modal.showModal();
+          };
+        }
+        const hint=el('span','badge-hint');hint.textContent=imageUrl?'↗':'＋';hint.setAttribute('aria-hidden','true');
+        trigger.append(image,hint);card.append(trigger);
+      }
+      const details=el('details',''),summary=el('summary',''),copy=el('div','credential-text');
+      summary.textContent=name;details.append(summary);
+      for(const line of body.split(/\n+/).map(x=>x.trim()).filter(Boolean)){
+        const p=el('p','');p.textContent=line;copy.append(p);
+      }
+      if(destination){
+        const a=external(destination);a.className='credential-link';
+        a.textContent=t('VISUALIZAR EL CERTIFICADO OFICIAL','VIEW OFFICIAL CERTIFICATE');copy.append(a);
+      }
+      details.append(copy);card.append(details);row.replaceWith(card);
+    }
+  }
+  renderAccreditations();
   for(const section of document.querySelectorAll('.optional')){
     const entries=one('.entries',section);
     if(!entries.childElementCount){section.hidden=true;continue}

@@ -277,3 +277,25 @@ body.clinic{background:white;font-family:var(--sans);font-size:1.0625rem;overflo
 .certificate{display:inline-block;margin-top:10px;color:#24685f;text-underline-offset:4px}
 @media(max-width:920px){.clinic .services-home{grid-template-columns:1fr;gap:30px}.clinic .service-label{position:static}}
 @media(max-width:580px){.clinic .service ul{grid-template-columns:1fr}.clinic .service li:not(.service-item){padding:20px 0 20px 36px}.clinic .service li:not(.service-item):before{top:23px}}
+.clinic #habilitaciones{grid-template-columns:minmax(0, .85fr) minmax(0,1.4fr);gap:6%;align-items:start}
+.clinic #habilitaciones h2{font-size:clamp(1.85rem,3.3vw,3.8rem);line-height:1.09;letter-spacing:-.038em;text-wrap:balance;overflow-wrap:anywhere}
+#habilitaciones .entries{display:grid;gap:24px;min-width:0}
+.credential{box-sizing:border-box;min-width:0;padding:clamp(20px,3vw,42px);border-radius:24px;border:1px solid #d7e5df;background:#fff;box-shadow:0 14px 40px #0e493d08}
+.badge-view{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto 22px;padding:0;border:0;background:none;cursor:pointer}
+.badge-view img{display:block;max-width:100%;width:156px;height:136px;object-fit:contain;transition:transform .24s}
+.badge-view:hover img{transform:scale(1.035)}
+.badge-hint,.credential summary:after{border-radius:50%;display:grid;place-items:center;color:#155951;background:#e7f6f2;width:34px;height:34px;font-size:1.25rem;flex:none}
+.badge-hint{position:absolute;right:-7px;bottom:0;border:2px solid white;font-size:1rem}
+.credential summary{cursor:pointer;display:flex;align-items:center;gap:16px;justify-content:space-between;font-weight:500;font-size:clamp(1.05rem,1.4vw,1.4rem);line-height:1.35;overflow-wrap:anywhere;list-style:none}
+.badge-view+details summary{border-top:1px solid var(--line);padding-top:20px}
+.credential summary::-webkit-details-marker{display:none}
+.credential summary:after{content:'+'}
+.credential details[open] summary:after{content:'−'}
+.credential .credential-text p{font-size:1rem;line-height:1.72;margin:16px 0 0;text-align:justify;hyphens:auto;overflow-wrap:anywhere;color:#385657}
+.credential-link{display:flex;align-items:center;gap:12px;width:fit-content;margin-top:26px;color:#145e57;font-weight:600;letter-spacing:.07em;font-size:.8rem;text-decoration:underline;text-decoration-color:#b4914c;text-underline-offset:5px;line-height:1.8}
+.credential-link:after{content:'↗';font-size:1.2rem}
+dialog.badge-zoom{width:fit-content;max-width:92vw;border:0;border-radius:20px;padding:44px 24px 22px;background:white}
+.badge-zoom img{width:min(640px,74vw);height:auto;max-height:72vh;object-fit:contain}
+.badge-zoom button{position:absolute;right:6px;top:4px;cursor:pointer}
+.badge-zoom::backdrop{background:#082c31aa;backdrop-filter:blur(6px)}
+@media(max-width:850px){.clinic #habilitaciones{grid-template-columns:1fr;gap:26px}.badge-view img{width:132px;height:116px}}

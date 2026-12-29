@@ -178,4 +178,13 @@ dialog.translate{width:min(94vw,660px);max-height:90dvh;padding:clamp(18px,4vw,3
 .translate output{padding:12px 14px;background:#edf7f5;color:#164f48;border-radius:10px;line-height:1.45}
 @media(max-width:560px){.degree-line{grid-template-columns:1fr}}
 
-.studio [hidden]{display:none!important}
+.studio [hidden]{display:none!important}.credential-editor{scroll-margin-top:90px}
+.credential-editor fieldset{display:grid;gap:16px;border:1px solid #d1e4df;border-radius:16px;background:white;padding:20px;min-width:0;margin:0}
+.credential-editor legend{color:#18645a;padding:0 8px;font-size:1.06rem;font-weight:600}
+.credential-editor img{max-width:140px;height:112px;object-fit:contain;justify-self:center}
+.credential-editor label{overflow-wrap:anywhere}
+.credential-editor input,.credential-editor select,.credential-editor textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.credential-editor textarea{line-height:1.6}
+.credential-editor output{color:#78410d}
+[data-section="Habilitaciones"] .guide-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+[data-section="Habilitaciones"] .guide-row strong{flex:1 1 160px;overflow-wrap:anywhere}
