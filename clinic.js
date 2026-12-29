@@ -203,6 +203,84 @@
     if(!title.hidden){const link=el('a','');link.textContent=title.textContent;link.href='#'+section.id;nav.append(link)}
   }
   const contact=el('a','',t('Contacto','Contact'));contact.href='#contacto';nav.append(contact);
+  function organizePage(){
+    const attachments=new Map(),custom=new Map();
+    const order=JSON.parse(decodeURIComponent(document.body.dataset.layout||'%7B%7D')).Consultorio||[];
+    const official=t('VISUALIZAR EL CERTIFICADO OFICIAL','VIEW OFFICIAL CERTIFICATE');
+    const label=node=>node.querySelector('summary,strong')?.textContent||'';
+    function certificate(a){
+      a.className='certificate credential-link';a.textContent=official;a.target='_blank';a.rel='noopener noreferrer';return a;
+    }
+    for(const row of [...extra.querySelectorAll('[data-piece]')]){
+      const name=label(row);
+      if(name.startsWith('Certificado · ')){
+        const a=row.querySelector('a:not(:has(img))');
+        if(a)attachments.set(name.slice(14),a);
+        row.remove();
+      }else if(name.startsWith('Sección · ')){
+        const key='g'+row.dataset.piece.slice(1),section=el('section','section wrap personal-section');
+        section.id='seccion-'+key.slice(1);
+        const heading=el('h2','');heading.textContent=name.slice(10);
+        const item=el('div','personal-body');
+        for(const child of row.querySelectorAll(':scope > p,:scope > a'))item.append(child);
+        section.append(heading,item);custom.set(key,section);row.remove();
+        const link=el('a','');link.href='#'+section.id;link.textContent=heading.textContent;nav.append(link);
+      }else if(name.startsWith('Publicaciones · ')){
+        const h=one('#publicaciones h2');if(h)h.textContent=name.slice(16);row.remove();
+      }
+    }
+    for(const item of document.querySelectorAll('.academics > *, .courses > :not(summary), .track > .milestone,.track > .extra-block')){
+      const heading=item.querySelector(':scope > strong,:scope > summary');
+      if(!heading)continue;
+      const key=heading.dataset.field?.replace(/-(es|en)$/,'');
+      const link=attachments.get(key)||item.querySelector('a:not(:has(img))');
+      const card=el('div','milestone'),strong=el('strong','');
+      strong.textContent=heading.textContent;strong.hidden=heading.hidden;
+      if(item.dataset.piece)card.dataset.piece=item.dataset.piece;
+      if(item.dataset.course)card.dataset.course=item.dataset.course;
+      if(heading.dataset.field)strong.dataset.field=heading.dataset.field;
+      const academic=!item.closest('.track'),details=el('details','training-detail');
+      let container=card;
+      if(academic||item.matches('details')){
+        const summary=el('summary','');summary.append(strong);details.append(summary);card.append(details);container=details;
+      }else card.append(strong);
+      for(const node of item.querySelectorAll(':scope > span,:scope > p,:scope > a:has(img)')){
+        if(node.matches('p')){
+          const lines=node.textContent.split(/\n+/);
+          for(const line of lines){const span=el('span','');span.textContent=line;container.append(span)}
+        }else container.append(node);
+      }
+      if(link)container.append(certificate(link));
+      if(container===details&&details.children.length===1)details.replaceWith(strong);
+      item.replaceWith(card);
+    }
+    for(const heading of document.querySelectorAll('.service li strong[data-field]')){
+      const link=attachments.get(heading.dataset.field.replace(/-(es|en)$/,''));
+      if(link)heading.parentNode.append(certificate(link));
+    }
+    for(const a of document.querySelectorAll('.extra-block a[href*="/archivo/"][href$=".pdf"],.personal-body a[href$=".pdf"]'))certificate(a);
+    const training=one('#formacion'),left=one('.training-label'),right=one('.track'),source=one('.profile-source');
+    const groups=[hero,profile,training,courses,right,one('#habilitaciones'),one('.visit'),service,one('#programas'),one('#consultorio'),library,one('#testimonios'),one('#preguntas'),one('#apoyo'),one('#centros'),one('#publicaciones'),one('#contacto')];
+    const nodes=new Map(groups.map((n,i)=>['p'+i,n]).concat([...custom]));
+    const ranked=order.filter(k=>nodes.has(k));
+    const keys=[...new Set([...ranked,...nodes.keys()])];
+    const ix=keys.indexOf('p2');
+    if(keys[ix+1]==='p3'&&keys[ix+2]==='p4'){
+      nodes.delete('p3');nodes.delete('p4');
+    }else{
+      for(const [k,child] of [['p3',courses],['p4',right]]){
+        const wrap=el('section','wrap training solo-training');wrap.append(child);nodes.set(k,wrap);
+        if(k==='p4'&&source)wrap.append(source);
+      }
+      training.classList.add('solo-training');
+    }
+    for(const key of keys){const node=nodes.get(key);if(node)main.insertBefore(node,one('#programa'))}
+    const ranks=new Map([...main.children].map((s,i)=>[s,i]));
+    const target=a=>a.hash&&document.getElementById(a.hash.slice(1))?.closest('main > section');
+    const links=[...nav.querySelectorAll('a')].filter(a=>target(a));
+    if(ranked.length)for(const link of links.sort((a,b)=>ranks.get(target(a))-ranks.get(target(b))))nav.append(link);
+  }
+  organizePage();
   const menu=button(t('Menú','Menu'),'menu','menu-toggle',()=>toggleMenu(!nav.classList.contains('shown')));
   one('.nav-actions').append(menu);nav.id='tour-menu';menu.setAttribute('aria-controls',nav.id);
   function toggleMenu(open){

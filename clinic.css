@@ -299,3 +299,19 @@ dialog.badge-zoom{width:fit-content;max-width:92vw;border:0;border-radius:20px;p
 .badge-zoom button{position:absolute;right:6px;top:4px;cursor:pointer}
 .badge-zoom::backdrop{background:#082c31aa;backdrop-filter:blur(6px)}
 @media(max-width:850px){.clinic #habilitaciones{grid-template-columns:1fr;gap:26px}.badge-view img{width:132px;height:116px}}
+.training .milestone{min-width:0;overflow-wrap:anywhere}
+.training .milestone strong:before{background:#257ca0;box-shadow:0 0 0 5px #e6f4f8}
+.training .training-detail>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;padding:0;gap:14px}
+.training-detail>summary::-webkit-details-marker{display:none}
+.training .training-detail>summary:after{content:'+';display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:#eaf6f4;color:#195f58;font:500 19px/1 system-ui}
+.training .training-detail[open]>summary:after{content:'−'}
+.training .milestone span{white-space:pre-line}
+.training .milestone img,.personal-body img{max-width:100%;max-height:340px;object-fit:contain;border-radius:14px;margin:16px 0}
+.training .milestone .credential-link{margin-top:18px}
+.training.solo-training{display:block}
+.solo-training .profile-source{margin-top:22px}
+.personal-section{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6%;overflow-wrap:anywhere}
+.personal-section h2{font-size:clamp(2rem,3.6vw,4.5rem)}
+.personal-body p{white-space:pre-line;line-height:1.65;margin-top:0}
+.personal-body a{display:block;margin-top:14px}
+@media(max-width:760px){.personal-section{display:block}.personal-body{margin-top:20px}}

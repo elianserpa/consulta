@@ -188,3 +188,16 @@ dialog.translate{width:min(94vw,660px);max-height:90dvh;padding:clamp(18px,4vw,3
 .credential-editor output{color:#78410d}
 [data-section="Habilitaciones"] .guide-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 [data-section="Habilitaciones"] .guide-row strong{flex:1 1 160px;overflow-wrap:anywhere}
+.studio #categories .rail-row{display:grid;grid-template-columns:26px minmax(0,1fr) 30px;align-items:center;border-radius:9px}
+.studio #categories .rail-row:hover{background:#edf5f3}
+.studio #categories .rail-row button{min-width:0;overflow-wrap:anywhere;padding:8px 5px}
+.studio #categories button.rail-tool{justify-content:center;font-size:18px;color:#336d67}
+.studio #categories button.rail-tool:before,.studio #categories .rail-row button:before,.studio #categories .new-section:before{display:none}
+.studio #categories .new-section{border:1px dashed #78aca3;color:#11574e;justify-content:center;font-weight:600;margin-bottom:9px}
+.studio #categories button.grip,.sort-grip{cursor:grab;user-select:none;color:#54877f;font-size:21px}
+.sort-grip{flex:none;padding:5px 9px;line-height:1.3}
+.studio .drop{outline:2px solid #55a998;outline-offset:-2px}
+.cert-options{display:grid;gap:12px;min-width:0;border:1px solid #badad4;border-radius:14px;padding:16px}
+.cert-options legend{font-weight:600;color:#205953;padding:0 6px}
+.cert-options select,.cert-options input,.translate.guide-form input,dialog.translate .guide-form select{width:100%;min-width:0;box-sizing:border-box}
+.studio .rename-current{font-size:.84rem;padding:8px 12px}

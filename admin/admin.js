@@ -234,11 +234,178 @@ function startEditor() {
   }
   const originals=['Nutrición','Ejercicios y rehabilitación','Padres de familia','Cirugía','Emergencia'];
   const optionalSections=['Habilitaciones','Programas de salud','Apoyo al paciente','Centros de atención','Preguntas frecuentes','Testimonios'];
-  const displayName=s=>({'Habilitaciones':'Acreditaciones Internacionales','Formación y experiencia':'Experiencia profesional','Formación continua':'Cursos y formación continua'})[s]||s;
+  const fallbackName=s=>({'Habilitaciones':'Acreditaciones Internacionales','Formación y experiencia':'Experiencia profesional','Formación continua':'Cursos y formación continua'})[s]||s;
   const menu=[
     ['Página principal',['Menú','Portada','Perfil profesional','Formación académica','Formación continua','Formación y experiencia','Habilitaciones','Datos de consulta','Servicios','Programa de peso','Programas de salud','Consultorio','Biblioteca','Mis guías','Testimonios','Preguntas frecuentes','Apoyo al paciente','Centros de atención','Publicaciones','Contacto','Pie de página']],
     ['Ajustes generales',['Imágenes','Botones y enlaces','Colores']]
   ];
+  const topSections=menu[0][1].filter(s=>!['Menú','Programa de peso','Mis guías','Pie de página'].includes(s));
+  const headingKeys=['headline-es','index-html-56','training-title-es','training-courses-es','training-experience-es','heading-habilitaciones-es','visit-title-es','index-html-23','heading-programas-es','office-title-es','index-html-34','heading-testimonios-es','heading-preguntas-es','heading-apoyo-es','heading-centros-es',null,'index-html-59'];
+  const headerKey=s=>headingKeys[topSections.indexOf(s)];
+  const sectionBlocks=()=>Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section==='Consultorio'&&b.lang==='es');
+  const special=b=>b.section==='Consultorio'&&/^(Certificado|Sección|Publicaciones) · /.test(b.title);
+  const pageOrder=()=>JSON.parse(state.edits['order:es:Consultorio']||'[]').filter(k=>/^[pg]/.test(k));
+  function sections(){
+    const entries=topSections.map((s,i)=>({key:'p'+i,s}));
+    for(const b of sectionBlocks())if(b.title.startsWith('Sección · '))entries.push({key:'g'+b.id,b,s:'g'+b.id});
+    const keys=[...new Set([...pageOrder(),...entries.map(x=>x.key)])];
+    return keys.map(k=>entries.find(e=>e.key===k)).filter(Boolean);
+  }
+  function displayName(s){
+    const k=headerKey(s);
+    if(k&&state?.fields[k]&&(state.edits[k]||['Consultorio','Formación académica','Formación continua','Formación y experiencia','Habilitaciones','Servicios'].includes(s)))return state.edits[k]||state.fields[k][2];
+    if(state&&s==='Publicaciones')return sectionBlocks().find(b=>b.title.startsWith('Publicaciones · '))?.title.slice(16)||s;
+    return fallbackName(s);
+  }
+  async function savePageOrder(keys){
+    for(const lang of ['es','en']){
+      const key='order:'+lang+':Consultorio';
+      const order=[...keys,...JSON.parse(state.edits[key]||'[]').filter(k=>!/^([pg])/.test(k))];
+      await api('order',{section:'Consultorio',lang,order});state.edits[key]=JSON.stringify(order);
+    }
+  }
+  function pageEditor(section,b,creating=false){
+    const k=headerKey(section),custom=creating||!!b;
+    if(!custom&&!k)b=sectionBlocks().find(x=>x.title.startsWith('Publicaciones · '));
+    const dialog=element('dialog');dialog.className='translate';const form=element('form');form.className='guide-form';
+    const prefix=custom?'Sección · ':'Publicaciones · ';
+    const value=k?(state.edits[k]??state.fields[k][2]):b?.title.slice(prefix.length)||(!custom?'Publicaciones':'');
+    const english=k?(state.edits[state.pairs[k]]??state.fields[state.pairs[k]]?.[2]):b?.en?.title.slice(prefix.length);
+    form.append(element('h2',creating?'Añadir sección':custom?'Editar sección':'Cambiar nombre de sección'));
+    const field=control(form,'Nombre que aparecerá en la página',value,'text',k?200:140);field.required=true;
+    const error=element('output');error.role='status';
+    let body,file,url,clear=false,position;
+    if(custom){
+      body=control(form,'Contenido',b?.body||'','textarea',16000);body.rows=6;
+      file=control(form,'Imagen o PDF opcional','','file');file.accept='application/pdf,image/png,image/webp,image/jpeg';
+      if(b?.file){const a=element('a','Abrir archivo actual');a.href=media(b.file);a.target='_blank';form.append(a,action('Quitar archivo',e=>{clear=true;a.remove();e.target.remove()}))}
+      url=control(form,'Enlace opcional',b?.url||'','url',2048);url.placeholder='https://…';
+      const group=element('label','Posición');position=element('select');group.append(position);form.append(group);
+      const list=sections();for(const row of list.filter(r=>r.s!==section))position.add(new Option('Antes de '+(row.b?.title.slice(10)||displayName(row.s)),row.key));
+      position.add(new Option('Al final',''));
+      position.value=creating?'p16':list[list.findIndex(x=>x.s===section)+1]?.key||'';
+    }
+    const buttons=element('div');buttons.className='actions';
+    const submit=action('Revisar y publicar',null,true);submit.type='submit';
+    buttons.append(action('Cancelar',()=>dialog.close()),submit);
+    if(custom&&b)buttons.prepend(action('Eliminar sección',async()=>{
+      if(!confirm('¿Eliminar esta sección y su archivo?'))return;
+      try{await api('block',{id:b.id,remove:true});await refresh();renderRail();openSection('Portada');dialog.close()}catch(e){error.textContent=e.message}
+    }));
+    form.append(error,buttons);dialog.append(form);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();field.focus();
+    form.onsubmit=async e=>{
+      e.preventDefault();submit.disabled=true;
+      try{
+        const title=field.value.trim();if(!title)throw Error('Escribe el nombre de la sección.');
+        const values={title,body:body?.value.trim()||''};
+        const en=await reviewEnglish(values,{title:english,body:b?.en?.body},{title:field.maxLength,body:16000});
+        if(k){
+          await api('pair',{id:k,value:title,english:en.title});
+          drafts.delete(k);drafts.delete(state.pairs[k]);
+        }else{
+          const id=b?.id||crypto.randomUUID();
+          await api('block',{id,lang:'es',section:'Consultorio',title:prefix+title,body:values.body,url:url?.value.trim()||'',label:'',fold:false,clear,upload:await readUpload(file),en:{title:prefix+en.title,body:en.body||''}});
+          if(custom){
+            const keys=sections().map(x=>x.key).filter(key=>key!=='g'+id);
+            keys.splice(position.value?keys.indexOf(position.value):keys.length,0,'g'+id);
+            await savePageOrder(keys);
+          }
+        }
+        await refresh();renderRail();if(!custom)showCategory(section);
+        dialog.close();status.textContent='Sección publicada.';
+      }catch(err){error.textContent=err.message}finally{submit.disabled=false}
+    };
+  }
+  async function readUpload(file){
+    const f=file?.files?.[0];if(!f)return '';
+    if(f.size>(f.type==='application/pdf'?1400000:640000))throw Error('Máximo 1,4 MB para PDF o 640 KB para imagen.');
+    return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(Error('No se pudo leer el archivo.'));reader.readAsDataURL(f)});
+  }
+  function renderRail(){
+    categories.replaceChildren();sectionChoice.replaceChildren();
+    const list=sections();
+    let drag=null;
+    async function move(from,to){
+      if(from===to)return;
+      const keys=list.map(x=>x.key);keys.splice(to,0,keys.splice(from,1)[0]);
+      categories.inert=true;
+      try{await savePageOrder(keys);status.textContent='Orden de secciones publicado.'}catch(err){status.textContent=err.message}
+      finally{categories.inert=false;renderRail()}
+    }
+    for(const [heading,items] of menu){
+      const group=element('optgroup');group.label=heading;sectionChoice.append(group);
+      const buttons=element('div');buttons.className='category-buttons';
+      categories.append(element('h3',heading),buttons);
+      function add(s,parent=buttons,b){
+        const name=b?.title.slice(10)||displayName(s);
+        group.append(new Option(name,s));
+        const option=element('button',name);option.type='button';option.dataset.sectionKey=s;
+        option.setAttribute('aria-current',String(s===selected));
+        option.onclick=()=>b?pageEditor(s,b):openSection(s);
+        parent.append(option);
+      }
+      if(heading!=='Página principal'){items.forEach(x=>add(x));continue}
+      const plus=action('＋ Añadir sección',()=>pageEditor('',null,true));plus.className='new-section';buttons.append(plus);
+      add('Menú');
+      list.forEach(({s,b},i)=>{
+        const row=element('div');row.className='rail-row';buttons.append(row);
+        const handle=action('⠿',()=>{});handle.className='rail-tool grip';handle.draggable=true;
+        handle.title='Arrastra o usa las flechas ↑ ↓';handle.setAttribute('aria-label','Mover '+(b?.title.slice(10)||displayName(s)));
+        handle.onkeydown=e=>{const step=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(step&&list[i+step]){e.preventDefault();move(i,i+step)}};
+        handle.ondragstart=e=>{drag=i;e.dataTransfer.setData('text/plain',s);e.dataTransfer.effectAllowed='move'};
+        handle.ondragend=()=>{drag=null;row.parentNode?.querySelectorAll('.drop').forEach(n=>n.classList.remove('drop'))};
+        row.ondragover=e=>{if(drag!==null){e.preventDefault();row.classList.add('drop')}};
+        row.ondragleave=()=>row.classList.remove('drop');
+        row.ondrop=e=>{if(drag===null)return;e.preventDefault();row.classList.remove('drop');move(drag,i);drag=null};
+        row.append(handle);add(s,row,b);
+        const pencil=action('✎',()=>pageEditor(s,b));pencil.className='rail-tool';pencil.title='Editar nombre de sección';pencil.setAttribute('aria-label','Editar '+(b?.title.slice(10)||displayName(s)));row.append(pencil);
+        if(s==='Biblioteca')add('Mis guías');
+        if(s==='Servicios')add('Programa de peso');
+      });
+      add('Pie de página');
+    }
+    sectionChoice.add(new Option('＋ Añadir sección','add-section'));
+    sectionChoice.value=selected||'Portada';
+    sectionChoice.onchange=()=>{const key=sectionChoice.value,b=list.find(r=>r.s===key)?.b;if(b||key==='add-section'){sectionChoice.value=selected;pageEditor(key,b,!b)}else openSection(key)};
+  }
+  function attachmentControls(form,id){
+    const key=id.replace(/-(es|en)$/,''),name='Certificado · '+key;
+    const b=sectionBlocks().find(x=>x.title===name);
+    const original=state.edits['cert:'+key.slice(9)];
+    const current=b?.url||b?.file||original;
+    const box=element('fieldset');box.className='cert-options';
+    box.append(element('legend','Certificado oficial · ambos idiomas'));
+    const select=element('select');select.add(new Option('Adjuntar PDF','pdf'));select.add(new Option('Enlazar página web','url'));
+    select.value=b?.url?'url':'pdf';box.append(select);
+    const file=control(box,'PDF público · hasta 1,4 MB','','file');file.accept='application/pdf';
+    const url=control(box,'URL del certificado',b?.url||'','url',2048);url.placeholder='https://…';
+    function mode(){url.disabled=url.parentNode.hidden=select.value!=='url';file.disabled=file.parentNode.hidden=select.value!=='pdf'}
+    select.onchange=mode;mode();
+    const msg=element('output');msg.role='status';
+    const controls=element('div');controls.className='actions';
+    async function save(remove){
+      controls.inert=true;
+      try{
+        const upload=!remove&&!file.disabled?await readUpload(file):'';
+        const dest=!remove&&!url.disabled?url.value.trim():'';
+        if(!remove&&!upload&&!/^https:\/\//i.test(dest))throw Error('Elige un PDF o escribe un enlace HTTPS.');
+        if(remove){
+          if(b)await api('block',{id:b.id,remove:true});
+          if(original)await api('certificate',{id:key+'-es',remove:true});
+        }else{
+          await api('block',{id:b?.id||crypto.randomUUID(),section:'Consultorio',lang:'es',title:name,body:'',url:dest,label:'',fold:false,clear:!!dest,upload,en:{title:name}});
+          if(original)await api('certificate',{id:key+'-es',remove:true});
+        }
+        await refresh();showCategory(selected);status.textContent=remove?'Certificado retirado.':'Certificado publicado.';
+      }catch(e){msg.textContent=e.message}finally{controls.inert=false}
+    }
+    if(current){
+      const a=element('a','Ver certificado actual');a.href=media(current);a.target='_blank';a.rel='noopener';box.append(a);
+      controls.append(action('Quitar certificado',()=>save(true)));
+    }
+    controls.append(action(current?'Reemplazar certificado':'Publicar certificado',()=>save(false)));
+    box.append(controls,msg);form.append(box);
+  }
   const sectionChoice=panel.querySelector('#section-choice');
   const localImages={'Menú':['logo'],'Portada':['detalle'],'Perfil profesional':['retrato'],'Consultorio':['recepcion','portada','pared','biblioteca'],'Pie de página':['logo']};
   const imagesBySection=section=>localImages[section]?.map(key=>'image-'+key)||[];
@@ -295,7 +462,7 @@ function startEditor() {
       try{await api('visibility',{id,hidden:!hidden});await refresh();showCategory(selected)}catch(err){feedback.textContent=err.message}
     }));
     form.onsubmit=e=>{e.preventDefault();send(false)};
-    form.append(buttons,feedback);card.append(caption,form);
+    form.append(buttons,feedback);attachmentControls(form,id);card.append(caption,form);
     return {card,id,filter(q){card.hidden=!normalize(previous.join(' ')+' título universidad instituto código fecha').includes(q);return !card.hidden}};
   }
   function fieldCard(id,[,kind,fallback,label,lang,original]) {
@@ -342,30 +509,7 @@ function startEditor() {
       uploadLabel.append(upload);
       form.append(preview,inputLabel,uploadLabel);
     } else form.append(inputLabel);
-    if(label==='Curso'){
-      const key='cert:'+id.slice(9,-3),current=state.edits[key];
-      const box=element('div');box.className='actions';
-      const pick=element('input');pick.type='file';pick.accept='application/pdf';
-      const note=element('label','Certificado público · PDF hasta 1,4 MB · ambos idiomas');
-      note.append(pick);form.append(note,box);
-      async function publish(remove){
-        if(remove&&!confirm('¿Quitar este certificado de ambos idiomas?'))return;
-        try{
-          let upload='';
-          if(!remove){
-            const f=pick.files[0];if(!f||f.size>1400000)throw Error('Elige un PDF de hasta 1,4 MB.');
-            upload=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>fail(Error('No se pudo leer el PDF.'));r.readAsDataURL(f)});
-          }
-          await api('certificate',{id,remove,upload});await refresh();showCategory(selected);status.textContent=remove?'Certificado retirado.':'Certificado publicado.';
-        }catch(e){feedback.textContent=e.message}
-      }
-      box.append(action(current?'Reemplazar PDF':'Publicar PDF',()=>publish(false)));
-      if(current){
-        caption.prepend(element('small','PDF'));
-        const a=element('a','Descargar certificado');a.href=media(current);
-        box.append(a,action('Quitar PDF',()=>publish(true)));
-      }
-    }
+    if(label==='Curso'||label==='Trayectoria'||label==='Nombre del servicio')attachmentControls(form,id);
     if(kind==='video'){
       input.placeholder='https://…';
       form.append(element('p','Pega el enlace de tu video. Los archivos MP4 o WebM se reproducen en la portada. Otros enlaces se abren en una pestaña nueva. Deja el campo vacío para ocultarlo.'));
@@ -432,6 +576,7 @@ function startEditor() {
         if (restore || (linked&&!value)) delete state.edits[id];
         else state.edits[id] = value;
         drafts.delete(id);
+        if(headingKeys.includes(id)){renderRail();title.textContent=displayName(selected)}
         upload.value = '';
         feedback.textContent = restore ? 'Se restauró el contenido original.' : 'Cambios publicados.';
         update();
@@ -499,7 +644,7 @@ function startEditor() {
       const undo=action('Deshacer',()=>{draft=history.pop();paint()});
       const cancel=action('Cancelar',()=>modal.close());
       const publish=action('Publicar orden',async()=>{
-        const order=draft.map(x=>x.id);
+        const order=draft.map(x=>x.id);if(section==='Consultorio')order.unshift(...pageOrder());
         modal.inert=true;message.textContent='Publicando…';
         try{
           await api('order',{section,lang,order});
@@ -557,7 +702,7 @@ function startEditor() {
     if(section==='Formación académica')bar.append(action('Editar cursos',()=>openSection('Formación continua')));
     if(section==='Perfil profesional')bar.append(action('Añadir certificado',()=>edit({fold:true},true)));
     if(section==='Biblioteca')bar.append(action('Gestionar guías',()=>showCategory('Mis guías')));
-    const allRecords=Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section===section&&b.lang===lang).sort((a,b)=>a.created-b.created);
+    const allRecords=Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section===section&&b.lang===lang&&!special(b)).sort((a,b)=>a.created-b.created);
     const references=new Map();
     const blocks=allRecords.filter(b=>{
       const match=section==='Habilitaciones'&&b.title.match(/^Referencia · ([a-f0-9-]{36})$/);
@@ -637,6 +782,33 @@ function startEditor() {
       for(const item of layout.items)if(rows.has(item.id))fieldList.append(...rows.get(item.id));
     };
     sortRows();layout.button.addEventListener('published',sortRows);
+    if(layout.items.length>1&&['Formación académica','Formación continua','Formación y experiencia','Servicios'].includes(section)){
+      let moving=null;
+      layout.items.forEach(item=>{
+        const group=rows.get(item.id);if(!group?.length)return;
+        const head=group[0].querySelector('summary')||group[0];
+        const grip=element('span','⠿');grip.className='sort-grip';grip.draggable=true;grip.title='Arrastrar para cambiar de posición';head.prepend(grip);
+        grip.onclick=e=>{e.stopPropagation();e.preventDefault()};
+        grip.ondragstart=e=>{moving=item;e.dataTransfer.setData('text/plain',item.id);e.dataTransfer.effectAllowed='move'};
+        grip.ondragend=()=>{moving=null;fieldList.querySelectorAll('.drop').forEach(n=>n.classList.remove('drop'))};
+        for(const card of group){
+          card.ondragover=e=>{if(moving){e.preventDefault();card.classList.add('drop')}};
+          card.ondragleave=()=>card.classList.remove('drop');
+          card.ondrop=async e=>{
+            card.classList.remove('drop');if(!moving||moving===item)return;e.preventDefault();
+            const draft=layout.items.slice(),from=draft.indexOf(moving),to=draft.indexOf(item);
+            draft.splice(to,0,draft.splice(from,1)[0]);moving=null;
+            const order=draft.map(x=>x.id);
+            fieldList.inert=true;
+            try{
+              await api('order',{section,lang,order});
+              state.edits['order:'+lang+':'+section]=JSON.stringify(order);
+              layout.items.splice(0,layout.items.length,...draft);sortRows();status.textContent='Orden publicado.';
+            }catch(err){status.textContent=err.message}finally{fieldList.inert=false}
+          };
+        }
+      });
+    }
     function credentialEditor(b){
       const id=b.id||crypto.randomUUID(),reference=references.get(id);
       const originalPdf=b.file?.endsWith('.pdf')?b.file:'';
@@ -725,7 +897,7 @@ function startEditor() {
       const id=b.id||crypto.randomUUID();
       const form=element('form');form.className='guide-form picture';slot.replaceChildren(form);
       form.append(element('h3',certificate?'Nuevo certificado':b.id?'Editar elemento':b.fold?'Nuevo desplegable':'Añadir '+name));
-      const getOrder=layout.choose(form,'b'+id);
+      const baseOrder=layout.choose(form,'b'+id);const getOrder=()=>section==='Consultorio'?[...pageOrder(),...baseOrder()]:baseOrder();
       const heading=control(form,certificate?'Nombre del certificado':section==='Formación continua'?'Nombre del curso':'Título',b.title);heading.required=true;
       const fold=element('input');fold.type='checkbox';fold.checked=!!b.fold;
       const mode=element('label','Mostrar como desplegable');if(section==='Formación académica'){fold.checked=false;mode.hidden=true}mode.prepend(fold);form.append(mode);
@@ -741,6 +913,15 @@ function startEditor() {
       }
       const url=control(form,menuLink?'Destino':'Enlace opcional',b.url,'text',2048);url.placeholder='https://… o /ruta/';url.required=menuLink;
       const label=control(form,'Texto del enlace',b.label,'text',100);
+      const credential=certificate||['Formación académica','Formación continua','Formación y experiencia'].includes(section);
+      if(credential){
+        url.parentElement.firstChild.textContent='URL del certificado oficial (opcional)';
+        label.value='';label.parentElement.hidden=true;
+        if(section!=='Formación y experiencia'){mode.hidden=true;fold.checked=false}
+        file.accept='application/pdf';file.parentElement.firstChild.textContent='Certificado oficial · PDF opcional hasta 1,4 MB';
+        file.onchange=()=>{if(file.files[0])url.value=''};
+        url.oninput=()=>{if(url.value)file.value=''};
+      }
       if(menuLink)for(const input of [fold,body,file,label])input.parentElement.hidden=true;
       const save=action('Publicar',null,true),msg=element('output');save.type='submit';msg.role='status';
       form.append(msg,save,action('Cancelar',()=>slot.replaceChildren()));
@@ -753,9 +934,14 @@ function startEditor() {
             if(f.size>(f.type==='application/pdf'?1400000:640000))throw Error('El archivo supera el tamaño permitido.');
             upload=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Error de lectura'));reader.readAsDataURL(f)});
           }
+          if(credential&&url.value.trim()){
+            if(!/^https:\/\//i.test(url.value.trim()))throw Error('Usa una dirección HTTPS.');
+            clear=true;
+          }
           const info=details?.();
           if(academic)body.value=[info.institution,info.code,info.date].filter(Boolean).join(' · ');
           const en=lang==='es'?await reviewEnglish({title:heading.value,...(academic?{institution:info.institution}:{body:body.value}),label:label.value},b.en||{},{title:160,institution:500,body:16000,label:100}):undefined;
+          if(certificate&&url.value.trim()){label.value='VISUALIZAR EL CERTIFICADO OFICIAL';if(en)en.label='VIEW OFFICIAL CERTIFICATE'}
           if(academic&&en)en.body=[en.institution,info.code,info.date].filter(Boolean).join(' · ');
           await api('block',{id,en,...info,order:getOrder(),section,lang,title:heading.value.trim(),body:body.value,url:url.value.trim(),label:label.value,fold:fold.checked,upload,clear});
           await refresh();search.value='';showCategory(selected);status.textContent='Contenido publicado.';
@@ -783,13 +969,13 @@ function startEditor() {
     content.dataset.section=category;
     panel.querySelector('#workspace').dataset.mode=category;
     const key=language.value;
-    for(const b of categories.querySelectorAll('button')){
-      const categoryKey=optionalSections.find(s=>displayName(s)===b.textContent);if(!categoryKey)continue;
+    for(const b of categories.querySelectorAll('button[data-section-key]')){
+      const categoryKey=optionalSections.find(s=>s===b.dataset.sectionKey);if(!categoryKey)continue;
       const populated=Object.entries(state.edits).some(([k,v])=>k.startsWith('block:')&&JSON.parse(v).lang===key&&JSON.parse(v).section===categoryKey);
       b.classList.toggle('empty-section',!populated);b.title=populated?'':'Sección oculta hasta añadir contenido';
     }
-    for (const button of categories.querySelectorAll('button')) {
-      button.setAttribute('aria-current',String(button.textContent === displayName(originals.includes(category)?'Mis guías':category)));
+    for (const button of categories.querySelectorAll('button[data-section-key]')) {
+      button.setAttribute('aria-current',String(button.dataset.sectionKey === (originals.includes(category)?'Mis guías':category)));
     }
     publications.hidden = category !== 'Publicaciones';
     content.hidden = !publications.hidden;
@@ -810,6 +996,10 @@ function startEditor() {
     items.push(...local.map(id=>[id,state.fields[id]]));
     languageLabel.hidden = !items.some(([,row])=>row[4]==='en');
     title.textContent = displayName(category);
+    title.parentNode.querySelector('.rename-current')?.remove();
+    if(headerKey(category)){
+      const rename=action('✎ Cambiar nombre',()=>pageEditor(category));rename.classList.add('rename-current');title.after(rename);
+    }
     visibleFields = items.filter(([,row])=>languageLabel.hidden || !row[4] || row[4]===language.value)
       .filter(([id])=>category!=='Formación académica'||!/^training-(degree-detail|acess)-/.test(id))
       .map(([id,row])=>category==='Formación académica'&&row[3]==='Título'?degreeCard(id):fieldCard(id,category==="Botones y enlaces"?[...row.slice(0,3),row[0]+" · "+row[3],...row.slice(4)]:row));
@@ -861,20 +1051,7 @@ function startEditor() {
 
   }
   return refresh().then(() => {
-    for (const [heading,items] of menu) {
-      const group=element('optgroup');group.label=heading;sectionChoice.append(group);
-      const buttons = element('div');
-      buttons.className = 'category-buttons';
-      for (const item of items) {
-        group.append(new Option(displayName(item),item));
-        const button = element('button',displayName(item));
-        button.type = 'button';
-        button.addEventListener('click',()=>openSection(item));
-        buttons.append(button);
-      }
-      categories.append(element('h3',heading),buttons);
-    }
-    showCategory('Portada');
+    renderRail();showCategory('Portada');
     panel.hidden=false;
   }).catch(error=>{status.textContent=error.message;login.hidden=false;session=''});
 }
