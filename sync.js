@@ -1,0 +1,29 @@
+const originSite="https://elian-serpa-salud.heroicgate32.chatgpt.site";
+function mapUrl(raw,base,attr){
+ if(!raw||raw.startsWith('#')||/^(mailto:|tel:|data:)/i.test(raw))return raw;
+ const url=new URL(raw,base);
+ if(url.origin!==new URL(base).origin)return raw;
+ if(attr==='src'||/^\/(archivo|guia)\//.test(url.pathname)||/\.(jpg|png|pdf)$/.test(url.pathname))return url.href;
+ return '/consulta'+url.pathname+url.search+url.hash;
+}
+async function refresh(){
+ const base=originSite+location.pathname.replace(/^\/consulta/,'').replace(/index\.html$/,'');
+ try{
+ const response=await fetch(base,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(4500)});
+ if(!response.ok)throw Error();
+ const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+ if(!doc.querySelector('main')||!doc.querySelector('.languages')||doc.documentElement.lang!==document.documentElement.lang)throw Error();
+ doc.querySelectorAll('script,iframe,object,embed,base').forEach(x=>x.remove());
+ for(const el of doc.body.querySelectorAll('[src],[href],[data-destination]')){
+   for(const a of ['src','href','data-destination'])if(el.hasAttribute(a))el.setAttribute(a,mapUrl(el.getAttribute(a),base,a));
+ }
+ for(const style of doc.head.querySelectorAll('style'))if(style.textContent.startsWith(':root{'))document.head.append(style);
+ document.body.replaceWith(doc.body);
+ }catch{console.info('Mostrando la versión de respaldo.')}
+ for(const file of ['site.js',...(document.body.classList.contains('clinic')?['clinic.js']:[])]){
+ await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=19';script.onload=script.onerror=done;document.head.append(script)});
+ }
+ document.dispatchEvent(new Event('siteReady'));
+ if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+refresh();

@@ -1,0 +1,9 @@
+.languages,.languages .locale{display:flex;align-items:center;justify-content:center}
+.languages{gap:2px;flex:none}
+.languages .locale{gap:6px;min-height:36px;padding:4px 7px;font-size:.8rem;font-weight:500;text-decoration:none;border-radius:9px;color:inherit}
+.languages .locale[aria-current],.languages .locale:hover{background:#d9f1ec;color:#16594f}
+.languages svg{height:13px;width:21px;flex:none}
+.languages .locale:focus-visible{outline:2px solid #276961}
+@media(max-width:640px){.languages .locale{flex-direction:column;gap:3px;padding:3px 6px;font-size:.66rem}.clinic header .nav-actions .primary,header .nav-actions .primary{display:none!important}}
+@media(max-width:355px){header .brand img{max-width:115px}.languages .locale{padding-inline:3px}}
+.academics details.extra-block>summary{cursor:default;pointer-events:none;list-style:none}

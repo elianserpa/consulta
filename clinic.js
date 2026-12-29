@@ -1,0 +1,206 @@
+(() => {
+  const one = (s, root=document) => root.querySelector(s);
+  const en = document.documentElement.lang === 'en';
+  const t = (es,eng) => en ? eng : es;
+  const svg = d => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  const icons = {
+    agenda:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>'),
+    contacto:svg('<path d="M21 11.5a9 9 0 0 1-12.4 8.4L3 21l1.3-5.4A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/>'),
+    redes:svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.4 6.8-4M8.6 13.6l6.8 4"/>'),
+    close:svg('<path d="m6 6 12 12M18 6 6 18"/>'),
+    menu:svg('<path d="M3 8h18M3 16h18"/>'),
+    next:svg('<path d="m9 5 7 7-7 7"/>'),prev:svg('<path d="m15 5-7 7 7 7"/>'),
+    scroll:svg('<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 7v4"/>'),
+    mail:svg('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>'),
+    phone:svg('<path d="M6 3h3l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v3q0 3-3 3A18 18 0 0 1 3 6q0-3 3-3Z"/>'),
+    motion:svg('<path d="M8 5v14M16 5v14" stroke-width="3"/>'),
+    play:svg('<path d="M7 4v16l12-8Z"/>')
+  };
+  function el(tag,cls,content='') {
+    const e = document.createElement(tag);e.className=cls;e.innerHTML=content;return e;
+  }
+  function button(label,icon,cls,action) {
+    const b=el('button',cls,icons[icon]); b.type='button';b.setAttribute('aria-label',label);b.title=label;b.onclick=action;return b;
+  }
+  const main=one('main'), hero=one('.hero'), nav=one('.nav nav'), foot=one('footer');
+  if(!hero) return;
+  const names=[t('Recepción','Reception'),t('Consulta','Consultation'),t('Servicios','Services'),t('Biblioteca','Library'),t('Sobre el médico','About the doctor')];
+  const labels={agenda:t('Agendar cita','Book a visit'),contacto:t('Contacto','Contact'),redes:t('Redes sociales','Social media')};
+  const intro=one('.intro'), info=one('.strip'), service=one('#servicios'), library=one('#guias'), profile=one('#consulta');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let manual=false;
+  try{manual=localStorage.getItem('clinic-static')==='true'}catch{}
+  const quiet=()=>manual||reduced.matches;
+  const pause=button('','motion','motion',()=>{
+    manual=!manual;try{localStorage.setItem('clinic-static',String(manual))}catch{}motionMode()
+  });
+  function motionMode(){
+    document.documentElement.classList.toggle('still',quiet());pause.hidden=reduced.matches;
+    pause.innerHTML=quiet()?icons.play:icons.motion;
+    pause.title=quiet()?t('Activar movimiento','Enable motion'):t('Pausar movimiento','Pause motion');
+    pause.setAttribute('aria-label',pause.title);
+  }
+  motionMode();reduced.addEventListener('change',motionMode);
+  const gallery=one('.gallery'),office=one('.office-photos');
+  arrangeContents('Fotos del consultorio',office,[...office.children],[]);
+  const photos=[...office.querySelectorAll('.scene')];
+  arrangeSection('Formación académica',one('.academics'),'.milestone');
+  const courses=one('.courses');
+  arrangeContents('Formación continua',courses,[...courses.querySelectorAll('.milestone')],courses.querySelectorAll('[data-piece]'));
+  courses.open=false;
+  const videoLink=one('.video-link',gallery);
+  if(videoLink&&/\.(mp4|webm)$/i.test(new URL(videoLink.href).pathname)){
+    const video=el('video','presentation-film');
+    video.controls=true;video.playsInline=true;video.preload='none';video.hidden=true;
+    video.setAttribute('aria-label',videoLink.textContent);
+    const stop=button(t('Cerrar video','Close video'),'close','stop-video',()=>{
+      video.pause();video.hidden=true;stop.hidden=true;gallery.classList.remove('playing');videoLink.focus()
+    });
+    stop.hidden=true;
+    videoLink.onclick=e=>{
+      e.preventDefault();if(!video.src)video.src=videoLink.href;
+      video.hidden=false;stop.hidden=false;gallery.classList.add('playing');stop.focus();
+      video.play().catch(()=>{if(video.error){stop.click();videoLink.onclick=null}});
+    };
+    video.addEventListener('keydown',e=>{if(e.key==='Escape')stop.click()});
+    gallery.append(video,stop);
+  }
+  const controls=el('div','gallery-nav'),counter=el('span','counter');
+  counter.setAttribute('aria-live','polite');
+  let slide=0;
+  function display(n){
+    slide=(n+photos.length)%photos.length;
+    photos.forEach((photo,i)=>{
+      photo.classList.toggle('active',i===slide);
+      photo.setAttribute('aria-hidden',String(i!==slide));
+      if(photo.parentElement.matches('a'))photo.parentElement.tabIndex=i===slide?0:-1;
+    });
+    counter.textContent='0'+(slide+1)+' / 0'+photos.length;
+    counter.setAttribute('aria-label',photos[slide].alt);
+  }
+  controls.append(button(t('Foto anterior','Previous photo'),'prev','round',()=>display(slide-1)),counter,button(t('Foto siguiente','Next photo'),'next','round',()=>display(slide+1)));
+  one('.office-heading').append(controls);display(0);
+  const track=one('.track');
+  arrangeContents('Formación y experiencia',track,[...track.querySelectorAll(':scope > .milestone,:scope > .courses')],track.querySelectorAll(':scope > [data-piece]'));
+  const extra=one('.office-extras');
+  arrangeContents('Consultorio',extra,[],extra.querySelectorAll('[data-piece]'));
+  let startX,startY;
+  office.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY},{passive:true});
+  office.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-startY))display(slide+(dx<0?1:-1))},{passive:true});
+  const appointment=one('.intro .primary');
+  function book(){
+    const a=appointment.cloneNode(true);a.removeAttribute('data-field');return a;
+  }
+  const headerBook=one('.nav-actions .primary');
+  if(!headerBook.dataset.destination){headerBook.href='#agenda';headerBook.removeAttribute('target')}
+  appointment.prepend(el('span','',icons.agenda));
+  const profileBook=book();
+  one('.profile-grid>div').append(profileBook);
+  const visit=one('.visit');
+  info.removeAttribute('id');visit.id='telemedicina';
+  const visitBook=book();
+  one('.visit-title').append(visitBook);
+  const serviceTitle=one('#servicios h2');service.prepend(serviceTitle);
+  service.append(one('[data-program]'));
+  one('#servicios div:empty')?.remove();
+  if(document.body.dataset.layout&&JSON.parse(decodeURIComponent(document.body.dataset.layout))['Servicios']?.length){
+    const list=one('#servicios ul'),pieces=[...service.querySelectorAll(':scope > [data-piece]')];
+    const originals=[...list.children]; originals.splice(8,0,wrap(one('[data-program]')));
+    function wrap(node){
+      const li=document.createElement('li');li.className='service-item';li.append(node);
+      if(node.dataset.piece)li.dataset.piece=node.dataset.piece;
+      return li;
+    }
+    arrangeContents('Servicios',list,originals,pieces.map(wrap));
+  }
+  const grid=one('.guide-grid');
+  const shelf=el('div','shelf');grid.before(shelf);shelf.append(grid);
+  arrangeContents('Biblioteca',library,[shelf],library.querySelectorAll(':scope > [data-piece]'));
+  const shelfNav=el('div','shelf-nav'),indicator=el('span','book-index');indicator.setAttribute('aria-live','polite');
+  for(const h of grid.querySelectorAll('h3[hidden]'))h.closest('.guide-card')?.remove();
+  const cards=[...grid.children];
+  if(cards.length<2)shelfNav.style.display='none';
+  if(!cards.length)shelf.style.display='none';
+  const distance=()=>cards.length<2?1:cards[1].offsetLeft-cards[0].offsetLeft;
+  function step(n){grid.scrollBy({left:distance()*n,behavior:quiet()?'instant':'smooth'})}
+  const prev=button(t('Guía anterior','Previous guide'),'prev','glass',()=>step(-1));
+  const next=button(t('Guía siguiente','Next guide'),'next','glass',()=>step(1));
+  shelfNav.append(prev,indicator,next);shelf.append(shelfNav);
+  function position(){
+    const n=Math.round(grid.scrollLeft/distance());
+    const count=Math.max(1,Math.round(grid.clientWidth/distance()));
+    indicator.textContent=(n+1)+(count>1?' – '+Math.min(n+count,cards.length):'')+' / '+cards.length;
+    prev.disabled=grid.scrollLeft<2;next.disabled=grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-2;
+  }
+  grid.addEventListener('scroll',position,{passive:true});
+  const column=el('div','service-label');
+  column.append(el('span','eyebrow',t('Apoyo al paciente','Patient support')),serviceTitle,book());
+  service.prepend(column);
+  const program=one('[data-program]');
+  program.id='programas-medicos';
+  const serviceList=one('.service');
+  if(program.parentElement===service)serviceList.append(program);
+  const [consult,guides,emergency,social]=nav.querySelectorAll('a');
+  if(!consult.dataset.destination)consult.href='#telemedicina';
+  social.remove();
+  const services=el('a','',names[2]);services.href='#servicios';
+  const about=el('a','',t('El médico','Physician'));about.href='#consulta';
+  consult.after(services);guides.after(about);
+  arrangeContents('Menú',nav,[consult,services,guides,about,emergency],nav.querySelectorAll(':scope > [data-piece]'));
+  for(const id of ['formacion','consultorio']){
+    const link=el('a',''),heading=one('#'+id+' h2');
+    if(!heading.hidden){link.textContent=heading.textContent;link.href='#'+id;nav.append(link)}
+  }
+  for(const section of document.querySelectorAll('.optional')){
+    const entries=one('.entries',section);
+    if(!entries.childElementCount){section.hidden=true;continue}
+    const title=one('h2',section);
+    const id=title.dataset.field.split('-').slice(1,-1).join('-');
+    const category={habilitaciones:'Habilitaciones',programas:'Programas de salud',testimonios:'Testimonios',preguntas:'Preguntas frecuentes',apoyo:'Apoyo al paciente',centros:'Centros de atención'}[id];
+    arrangeContents(category,entries,[],entries.querySelectorAll('[data-piece]'));
+    if(!title.hidden){const link=el('a','');link.textContent=title.textContent;link.href='#'+section.id;nav.append(link)}
+  }
+  const contact=el('a','',t('Contacto','Contact'));contact.href='#contacto';nav.append(contact);
+  const menu=button(t('Menú','Menu'),'menu','menu-toggle',()=>toggleMenu(!nav.classList.contains('shown')));
+  one('.nav-actions').append(menu);nav.id='tour-menu';menu.setAttribute('aria-controls',nav.id);
+  function toggleMenu(open){
+    nav.classList.toggle('shown',open);menu.setAttribute('aria-expanded',String(open));menu.innerHTML=open?icons.close:icons.menu;
+    if(open)nav.querySelector('a:not([hidden])')?.focus({preventScroll:true});
+  }
+  toggleMenu(false);
+  nav.addEventListener('click',e=>{if(e.target.closest('a'))toggleMenu(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('shown')){toggleMenu(false);menu.focus()}});
+  document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))toggleMenu(false)});
+  document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&e.target!==menu)toggleMenu(false)});
+  const quick=el('div','quick');quick.setAttribute('role','navigation');quick.setAttribute('aria-label',t('Accesos rápidos','Quick access'));
+  for(const k of ['agenda','contacto','redes']){
+    const a=el('a','',icons[k]);a.href='#'+k;a.title=labels[k];a.setAttribute('aria-label',a.title);quick.append(a)
+  }
+  quick.append(pause);
+  const small=matchMedia('(max-width:1050px)');
+  function placeQuick(){(small.matches?nav:document.body).append(quick)}
+  small.addEventListener('change',placeQuick);placeQuick();
+  const scrollLabel=el('a','explore',icons.scroll+t('Conóceme','About me'));scrollLabel.href='#consulta';one('.hero-inner').append(scrollLabel);
+  document.addEventListener('siteReady',()=>display(slide));
+  const observer=new IntersectionObserver(records=>records.forEach(r=>{
+    if(r.isIntersecting){r.target.classList.add('in-view');observer.unobserve(r.target)}
+  }),{rootMargin:'0px 0px 0px 0px',threshold:0});
+  document.querySelectorAll('.profile-grid>*,.training-label,.track>.milestone,.office-heading,.visit-title,.strip>div,.service li,.section-head,.optional:not([hidden]),.contact>*,.publication-grid>article').forEach(n=>{n.classList.add('reveal');observer.observe(n)});
+  const header=one('header');
+  let running=false;
+  function draw(){
+    running=false;
+    header.classList.toggle('scrolled',scrollY>80);
+    quick.classList.toggle('visible',scrollY>innerHeight*.55);
+    if(!quiet())gallery.style.setProperty('--drift',Math.min(scrollY*.12,120)+'px');
+  }
+  window.addEventListener('scroll',()=>{if(!running){running=true;requestAnimationFrame(draw)}},{passive:true});
+  window.addEventListener('resize',position);position();draw();
+  function follow(){
+    const id=location.hash.slice(1);
+    if(id==='programa'){if(!one('#programa').open)one('#programa').showModal();return}
+    if(id)document.getElementById(id)?.scrollIntoView({behavior:'instant'});
+  }
+  if(location.hash)requestAnimationFrame(follow);
+  window.addEventListener('hashchange',()=>{if(location.hash==='#programa')follow()});
+})();
