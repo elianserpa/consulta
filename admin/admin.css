@@ -223,3 +223,22 @@ dialog.translate{width:min(94vw,660px);max-height:90dvh;padding:clamp(18px,4vw,3
 .studio .compact-add .tool-icon{width:27px;height:27px;margin-right:7px}
 .studio .compact-add .tool-icon svg{width:17px}
 .studio .part-row .button{min-width:36px}
+.studio .dragon-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);gap:20px;align-items:start}
+.studio .dragon-group,.studio .dragon-preview{display:grid;gap:15px;background:#fff;border:1px solid #dbe6df;border-radius:20px;padding:20px;margin-bottom:16px;min-width:0}
+.studio .dragon-group h3,.studio .dragon-preview h3,.studio .dragon-group p{margin:0}
+.studio .dragon-group p,.studio .dragon-preview output{font-size:.9rem;color:#446967;line-height:1.45}
+.studio .dragon-form label{min-width:0;font-size:.85rem}
+.studio .dragon-form .dragon-toggle{display:flex;align-items:center;gap:10px}
+.studio .dragon-toggle input[type=checkbox]{width:18px;height:18px;accent-color:#196054}
+.studio .dragon-record{padding:15px;border:1px solid #dfe9e4;background:#f8fbfa;border-radius:14px;display:grid;gap:14px;min-width:0}
+.studio .dragon-pair{display:grid;gap:12px;min-width:0}
+.studio .dragon-preview{position:sticky;top:12px;max-height:calc(100dvh - 26px);overflow:auto;background:#f0f8f5}
+.studio .dragon-preview .search-helper{width:100%;max-width:100%;max-height:none;margin:auto;grid-template-columns:60px minmax(0,1fr) 26px;padding:10px}
+.studio .dragon-preview .little-dragon{width:60px}
+.studio .dragon-preview button{justify-self:stretch}
+.studio .dragon-preview .find-book{display:block;border-radius:10px;background:#155a54;color:white;padding:12px;text-align:center}
+.studio .dragon-preview .dragon-answer:empty{display:none}
+.studio .dragon-form .dragon-record .button{justify-self:end}
+.studio .dragon-form textarea{line-height:1.4}
+.studio #categories button[data-section-key="Dragoncito"]{background:#e5f4ee;color:#154f4b}
+@media(max-width:1100px){.studio .dragon-grid{grid-template-columns:minmax(0,1fr)}.studio .dragon-preview{position:static;max-height:none}}

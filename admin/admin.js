@@ -237,13 +237,14 @@ function startEditor() {
   const fallbackName=s=>({'Habilitaciones':'Acreditaciones Internacionales','Formación y experiencia':'Experiencia profesional','Formación continua':'Cursos y formación continua'})[s]||s;
   const menu=[
     ['Página principal',['Menú','Portada','Perfil profesional','Formación académica','Formación continua','Formación y experiencia','Habilitaciones','Datos de consulta','Servicios','Programa de peso','Programas de salud','Consultorio','Biblioteca','Mis guías','Testimonios','Preguntas frecuentes','Apoyo al paciente','Centros de atención','Publicaciones','Contacto','Pie de página']],
+    ['Asistente',['Dragoncito']],
     ['Ajustes generales',['Imágenes','Botones y enlaces','Colores']]
   ];
   const topSections=menu[0][1].filter(s=>!['Menú','Programa de peso','Mis guías','Pie de página'].includes(s));
   const headingKeys=['headline-es','index-html-56','training-title-es','training-courses-es','training-experience-es','heading-habilitaciones-es','visit-title-es','index-html-23','heading-programas-es','office-title-es','index-html-34','heading-testimonios-es','heading-preguntas-es','heading-apoyo-es','heading-centros-es',null,'index-html-59'];
   const headerKey=s=>headingKeys[topSections.indexOf(s)];
   const sectionBlocks=()=>Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section==='Consultorio'&&b.lang==='es');
-  const special=b=>b.section==='Consultorio'&&/^(Certificado|Sección|Publicaciones|Bloque) · /.test(b.title);
+  const special=b=>b.section==='Consultorio'&&(b.title===SerpaDragon.marker||/^(Certificado|Sección|Publicaciones|Bloque) · /.test(b.title));
   const pageOrder=()=>JSON.parse(state.edits['order:es:Consultorio']||'[]').filter(k=>/^[pg]/.test(k));
   function sections(){
     const entries=topSections.map((s,i)=>({key:'p'+i,s}));
@@ -1082,6 +1083,141 @@ function startEditor() {
   for(const p of ['Página principal',...originals])page.add(new Option(p,p));
   pageLabel.append(page);languageLabel.before(pageLabel);
   page.onchange=()=>{search.value='';showCategory(selected)};
+  function dragonPanel(){
+    const D=SerpaDragon,stored=sectionBlocks().find(b=>b.title===D.marker);
+    const es=D.read(stored?.body),en=D.read(stored?.en?.body,true);
+    title.textContent='Dragoncito';languageLabel.hidden=true;visibleFields=[];noFields.hidden=true;
+    search.closest('.editor-filters').hidden=true;
+    const form=element('form');form.className='dragon-form guide-form';
+    fieldList.replaceChildren(form);
+    const inputs=[],items=[],rules=[];
+    const grid=element('div'),fields=element('div'),aside=element('div');
+    grid.className='dragon-grid';aside.className='dragon-preview';grid.append(fields,aside);form.append(grid);
+    function group(label,tip){
+      const box=element('section');box.className='dragon-group';
+      box.append(element('h3',label));if(tip)box.append(element('p',tip));fields.append(box);return box;
+    }
+    function select(parent,label,options,value){
+      const l=element('label',label),s=element('select');
+      for(const [v,text] of options)s.add(new Option(text,v));s.value=value;
+      l.append(s);parent.append(l);return s;
+    }
+    function toggle(parent,label,value){
+      const l=element('label',label),f=element('input');f.type='checkbox';f.checked=value;
+      l.className='dragon-toggle';l.prepend(f);parent.append(l);return f;
+    }
+    function bilingual(parent,label,a,b,max,type='text'){
+      const row=element('div');row.className='dragon-pair';parent.append(row);
+      const first=control(row,label+' · ES',a||'',type,max),second=control(row,label+' · EN',b||'',type,max);
+      first.required=second.required=true;second.lang='en';
+      if(type==='textarea')first.rows=second.rows=3;
+      const pair={first,second,initial:a||'',previous:b||'',max,label};inputs.push(pair);
+      second.oninput=()=>{second.dataset.touched='yes'};
+      return english=>(english?second:first).value.trim();
+    }
+    const base=group('Aparición','La hora corresponde al dispositivo del visitante.');
+    const name=control(base,'Nombre del dragoncito (opcional)',es.name,'text',32);
+    const seconds=control(base,'Espera en segundos',String(es.seconds),'number');seconds.required=true;seconds.min=0;seconds.max=3600;seconds.step=1;
+    const frequency=select(base,'Frecuencia',[['always','En cada apertura'],['session','Una vez por sesión'],['daily','Una vez al día'],['off','No aparecer automáticamente']],es.frequency);
+    const flight=toggle(base,'Entrada volando',es.flight),motion=toggle(base,'Saludar con la mano',es.motion);
+    const greeting=group('Saludo y mensaje','Puedes editar ambos idiomas y probar cada franja horaria.');
+    const greet=toggle(greeting,'Saludar según la hora',es.greet);
+    const greetings={};
+    for(const [key,title] of [['morning','Mañana · 06–12 h'],['afternoon','Tarde · 12–19 h'],['night','Noche · 19–06 h'],['message','Mensaje de ayuda']]){
+      greetings[key]=bilingual(greeting,title,es[key],en[key],key==='message'?170:50,key==='message'?'textarea':'text');
+    }
+    const shortcuts=group('Accesos rápidos','Puedes cambiar el texto y destino de cada botón, añadir otros o quitarlos.');
+    const responses=group('Palabras clave y respuestas','Separa los términos o frases con comas. Se ignoran las tildes y las mayúsculas. Si coinciden varias reglas, se utiliza la frase más larga.');
+    function record(isRule,a={},b={}){
+      const parent=isRule?responses:shortcuts,rows=isRule?rules:items;
+      const node=element('div');node.className='dragon-record';
+      parent.insertBefore(node,parent.querySelector('.add-record'));
+      const obj={node};rows.push(obj);
+      if(isRule){
+        obj.words=control(node,'Palabras clave para ambos idiomas',a.words||'','textarea',850);obj.words.required=true;obj.words.rows=3;
+        obj.reply=bilingual(node,'Respuesta',a.reply,b.reply,340,'textarea');
+      }
+      obj.label=bilingual(node,'Texto del botón',a.label,b.label,70);
+      obj.url=control(node,'Destino · HTTPS o #sección',a.url||'','text',1500);obj.url.required=true;obj.url.placeholder='https://… o #guias';
+      node.append(action('Quitar '+(isRule?'regla':'botón'),()=>{node.remove();rows.splice(rows.indexOf(obj),1);preview()}));
+    }
+    es.buttons.forEach((a,i)=>record(false,a,en.buttons[i]));
+    es.rules.forEach((a,i)=>record(true,a,en.rules[i]));
+    for(const [box,label,isRule] of [[shortcuts,'＋ Añadir botón',false],[responses,'＋ Añadir regla',true]]){
+      const add=action(label,()=>{record(isRule);box.querySelectorAll('.dragon-record')[box.querySelectorAll('.dragon-record').length-1].querySelector('input,textarea').focus();preview()});
+      add.classList.add('add-record');box.append(add);
+    }
+    const build=english=>({
+      name:name.value.trim(),seconds:Number(seconds.value),frequency:frequency.value,flight:flight.checked,motion:motion.checked,greet:greet.checked,
+      ...Object.fromEntries(Object.entries(greetings).map(([key,value])=>[key,value(english)])),
+      buttons:items.map(row=>({label:row.label(english),url:row.url.value.trim()})),
+      rules:rules.map(row=>({words:row.words.value.trim(),reply:row.reply(english),label:row.label(english),url:row.url.value.trim()}))
+    });
+    aside.append(element('h3','Vista previa'));
+    const lang=select(aside,'Idioma',[['es','Español'],['en','English']],'es');
+    const clock=select(aside,'Hora de prueba',[['now','Ahora'],['9','Mañana'],['15','Tarde'],['21','Noche']],'now');
+    const demo=element('div'),replay=action('Repetir animación',()=>{demo.replaceChildren();preview()});
+    aside.append(demo,replay);
+    const query=control(aside,'Probar palabras clave','','search',120);query.placeholder='Ej. quiero agendar una cita';
+    const result=element('div');result.className='dragon-answer';result.role='status';aside.append(result);
+    function answer(){
+      const english=lang.value==='en',config=build(english),rule=D.match(config,query.value);
+      result.replaceChildren();
+      if(!query.value.trim())return;
+      if(rule&&D.safe(rule.url))D.response(result,rule,true,english);
+      else result.textContent=rule?'Revisa la dirección de esta regla.':'Sin coincidencia. Se mostrarán los resultados de búsqueda normales.';
+    }
+    function preview(animate=true){
+      const english=lang.value==='en',c=build(english),card=element('aside');
+      c.buttons=c.buttons.filter(b=>D.safe(b.url));
+      D.draw(card,c,()=>query.focus(),()=>{card.hidden=true},true,english,clock.value==='now'?undefined:Number(clock.value));
+      if(!animate)card.classList.remove('fly','wave');
+      demo.replaceChildren(card);answer();
+    }
+    const feedback=element('output');feedback.role='status';
+    const save=element('button','Publicar en ambos idiomas');save.className='button primary';save.type='submit';
+    const suggest=action('Sugerir traducciones',async()=>{
+      const values={},outputs={};
+      for(const [i,pair] of inputs.entries()){
+        if(!form.contains(pair.first)||!pair.first.value.trim())continue;
+        if(pair.first.value===pair.initial&&pair.second.value.trim())continue;
+        if(!pair.second.value||pair.second.value===pair.previous){
+          values[i]=pair.first.value;outputs[i]={value:'',dataset:{},maxLength:pair.max};
+        }
+      }
+      if(!Object.keys(values).length){feedback.textContent='No hay traducciones pendientes.';return}
+      suggest.disabled=true;
+      try{
+        await suggestEnglish(values,outputs,feedback,element('button'),{open:true});
+        for(const [i,out] of Object.entries(outputs)){
+          const p=inputs[i];
+          if(out.value&&p.first.value===values[i]&&(!p.second.value||p.second.value===p.previous))p.second.value=out.value;
+        }
+        preview();
+      }finally{suggest.disabled=false}
+    });
+
+    aside.append(suggest,feedback,save);
+    form.oninput=e=>{if(e.target===query)answer();else if(e.target.tagName!=='SELECT')preview(false)};
+    form.onchange=e=>{if(e.target!==query)preview()};
+    form.onsubmit=async event=>{
+      event.preventDefault();save.disabled=true;
+      try{
+        for(const r of [...items,...rules]){
+          if(!D.safe(r.url.value.trim())){r.url.focus();throw Error('Usa una dirección HTTPS completa o una sección como #guias.')}
+          if(r.words&&!r.words.value.split(/[,;\n]/).some(x=>x.trim()))throw Error('Escribe al menos una palabra para cada regla.');
+        }
+        if(inputs.some(x=>form.contains(x.first)&&(!x.first.value.trim()||!x.second.value.trim())))throw Error('Completa ambos idiomas.');
+        const unchanged=inputs.filter(p=>form.contains(p.first)&&p.first.value!==p.initial&&p.previous&&p.second.value===p.previous);
+        if(unchanged.length&&!confirm('Cambiaste textos en español. ¿Confirmas que revisaste el inglés y deseas conservarlo como está?'))return;
+        const body=JSON.stringify(build(false)),english=JSON.stringify(build(true));
+        if(Math.max(body.length,english.length)>16000)throw Error('Acorta los mensajes o elimina reglas para guardar.');
+        await api('block',{section:'Consultorio',id:stored?.id||'c52d6ab1-290f-43c4-8ae8-fd6da6bed1a4',lang:'es',title:D.marker,body,label:'',url:'',fold:true,en:{title:D.marker,body:english}});
+        await refresh();showCategory('Dragoncito');status.textContent='Dragoncito publicado. Los cambios se verán al volver a abrir la web.';
+      }catch(err){feedback.textContent=err.message}finally{save.disabled=false}
+    };
+    preview();
+  }
   function showCategory(category) {
     pageLabel.hidden=category!=='Botones y enlaces';
     selected = category;
@@ -1111,6 +1247,7 @@ function startEditor() {
     search.closest('.editor-filters').hidden=guides;
     noFields.hidden=true;
     title.parentNode.querySelector('.rename-current')?.remove();
+    if(category==='Dragoncito'){dragonPanel();return}
     const personal=sectionBlocks().find(b=>'g'+b.id===category&&b.title.startsWith('Sección · '));
     if(personal){personal24(personal);return}
     if(guides){library();return}

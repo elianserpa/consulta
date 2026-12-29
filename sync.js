@@ -18,10 +18,11 @@ async function refresh(){
    for(const a of ['src','href','data-destination'])if(el.hasAttribute(a))el.setAttribute(a,mapUrl(el.getAttribute(a),base,a));
  }
  for(const style of doc.head.querySelectorAll('style'))if(style.textContent.startsWith(':root{'))document.head.append(style);
+ for(const row of doc.querySelectorAll('.office-extras [data-piece]'))if(row.querySelector('summary,strong')?.textContent==='Asistente · Dragoncito')row.hidden=true;
  document.body.replaceWith(doc.body);
  }catch{console.info('Mostrando la versión de respaldo.')}
- for(const file of ['site.js',...(document.body.classList.contains('clinic')?['clinic.js']:[])]){
- await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=24';script.onload=script.onerror=done;document.head.append(script)});
+ for(const file of ['site.js',...(document.body.classList.contains('clinic')?['dragon.js','clinic.js']:[])]){
+ await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=25';script.onload=script.onerror=done;document.head.append(script)});
  }
  document.dispatchEvent(new Event('siteReady'));
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
