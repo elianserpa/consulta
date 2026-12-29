@@ -6,6 +6,7 @@ on:
   schedule:
     - cron: '13,43 * * * *'
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -22,6 +23,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Esperar la publicación predeterminada de Pages
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 20
+          for i in {1..24}; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA" --jq '.workflow_runs[] | select(.name == "pages build and deployment") | .status')
+            if [[ "$state" == "completed" ]]; then break; fi
+            sleep 5
+          done
       - id: sync
         run: node .github/documentos.mjs
       - uses: actions/upload-pages-artifact@v3
