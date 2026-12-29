@@ -101,3 +101,42 @@ if(document.body.dataset.layout){
   arrangeContents('Programa de peso',dialog,groups,dialog.querySelectorAll(':scope > [data-piece]'));
  }
 }
+
+
+function previewUpload(event){
+  const a=event.target.closest('a[href]');
+  if(!a || a.origin!==new URL(originSite).origin || !/^\/archivo\/[^/]+\/[^/]+\.(img|png|jpe?g|webp|gif|avif)$/i.test(a.pathname))return;
+  event.preventDefault();
+  const en=document.documentElement.lang==='en';
+  const modal=document.createElement('dialog'), close=document.createElement('button');
+  modal.style.cssText='position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:16px;background:#fff;width:fit-content;max-width:90vw;max-height:90dvh;overflow:auto';
+  close.type='button';
+  close.textContent=en?'Close ×':'Cerrar ×';
+  close.style.cssText='display:block;margin:6px 10px 6px auto;padding:10px 16px;background:#006762;color:white;border:0;border-radius:24px;cursor:pointer';
+  const label=a.querySelector('img')?.alt||a.textContent.trim()||(en?'Preview':'Vista previa');
+  modal.setAttribute('aria-label',label);
+  modal.append(close);
+  const stop=new AbortController();
+  close.onclick=()=>modal.close();
+  modal.onclick=e=>{
+    const r=modal.getBoundingClientRect();
+    if(e.target===modal&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))modal.close();
+  };
+  modal.onclose=()=>{stop.abort();modal.remove()};
+  document.body.append(modal);
+  modal.showModal();
+  const status=document.createElement('p');
+  status.style.padding='1rem';
+  status.setAttribute('role','status');
+  status.textContent=en?'Loading…':'Cargando…';
+  modal.append(status);
+  const fail=()=>{status.textContent=en?'Unable to display the file.':'No se pudo mostrar el archivo.'};
+
+  const image=new Image();
+  image.alt=label;
+  image.style.cssText='display:block;max-width:90vw;max-height:74dvh;object-fit:contain';
+  image.onload=()=>status.replaceWith(image);
+  image.onerror=fail;
+  image.src=a.href;
+}
+document.addEventListener('click',previewUpload);
