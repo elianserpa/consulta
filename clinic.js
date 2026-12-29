@@ -13,8 +13,6 @@
     scroll:svg('<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 7v4"/>'),
     mail:svg('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>'),
     phone:svg('<path d="M6 3h3l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v3q0 3-3 3A18 18 0 0 1 3 6q0-3 3-3Z"/>'),
-    motion:svg('<path d="M8 5v14M16 5v14" stroke-width="3"/>'),
-    play:svg('<path d="M7 4v16l12-8Z"/>')
   };
   function el(tag,cls,content='') {
     const e = document.createElement(tag);e.className=cls;e.innerHTML=content;return e;
@@ -28,18 +26,8 @@
   const labels={agenda:t('Agendar cita','Book a visit'),contacto:t('Contacto','Contact'),redes:t('Redes sociales','Social media')};
   const intro=one('.intro'), info=one('.strip'), service=one('#servicios'), library=one('#guias'), profile=one('#consulta');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let manual=false;
-  try{manual=localStorage.getItem('clinic-static')==='true'}catch{}
-  const quiet=()=>manual||reduced.matches;
-  const pause=button('','motion','motion',()=>{
-    manual=!manual;try{localStorage.setItem('clinic-static',String(manual))}catch{}motionMode()
-  });
-  function motionMode(){
-    document.documentElement.classList.toggle('still',quiet());pause.hidden=reduced.matches;
-    pause.innerHTML=quiet()?icons.play:icons.motion;
-    pause.title=quiet()?t('Activar movimiento','Enable motion'):t('Pausar movimiento','Pause motion');
-    pause.setAttribute('aria-label',pause.title);
-  }
+  const quiet=()=>reduced.matches;
+  function motionMode(){document.documentElement.classList.toggle("still",quiet())}
   motionMode();reduced.addEventListener('change',motionMode);
   const gallery=one('.gallery'),office=one('.office-photos');
   arrangeContents('Fotos del consultorio',office,[...office.children],[]);
@@ -176,7 +164,6 @@
   for(const k of ['agenda','contacto','redes']){
     const a=el('a','',icons[k]);a.href='#'+k;a.title=labels[k];a.setAttribute('aria-label',a.title);quick.append(a)
   }
-  quick.append(pause);
   const small=matchMedia('(max-width:1050px)');
   function placeQuick(){(small.matches?nav:document.body).append(quick)}
   small.addEventListener('change',placeQuick);placeQuick();

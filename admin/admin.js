@@ -1,0 +1,697 @@
+function reviewEnglish(values,existing={},limits={}){
+ return new Promise((resolve,reject)=>{
+  const dialog=document.createElement('dialog'),form=document.createElement('form');
+  dialog.className='translate';dialog.setAttribute('aria-labelledby','reviewTitle');
+  const add=(tag,text,parent=form)=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node};
+  add('h2','Versión en inglés').id='reviewTitle';
+  add('p','Revisa la traducción antes de publicar ambos idiomas. Si cancelas, se conserva tu edición en el formulario.');
+  const inputs={};
+  for(const [key,value] of Object.entries(values)){
+   if(!value?.trim())continue;
+   const name=({title:'Título',summary:'Resumen',body:'Contenido',label:'Botón',value:'Texto'})[key]||key;
+   add('small','🇪🇨 '+name+' en español');
+   add('blockquote',value);
+   const label=add('label','🇺🇸 '+name+' en inglés');
+   const field=add('textarea','',label);
+   field.name=key;field.lang='en';field.required=true;field.maxLength=limits[key]||8000;
+   field.rows=Math.min(10,Math.max(2,Math.ceil(value.length/60)));
+   field.placeholder='Escribe la versión en inglés';
+   if(existing[key]){
+    const use=add('button','Usar y revisar la versión anterior');
+    use.type='button';use.className='button outline';
+    use.onclick=()=>{field.value=existing[key];field.focus()};
+   }
+   inputs[key]=field;
+  }
+  const row=add('div','');row.className='actions';
+  const cancel=add('button','Cancelar',row);cancel.className='button outline';cancel.type='button';cancel.onclick=()=>dialog.close();
+  const save=add('button','Publicar ambos idiomas',row);save.className='button primary';save.type='submit';
+  form.onsubmit=e=>{
+   e.preventDefault();const result={};
+   for(const [key,input] of Object.entries(inputs)){
+    if(!input.value.trim()){input.value='';input.reportValidity();return}
+    result[key]=input.value.trim();
+   }
+   resolve(result);dialog.close();
+  };
+  dialog.onclose=()=>{dialog.remove();reject(Error('No se publicó ningún cambio.'))};
+  dialog.append(form);document.body.append(dialog);dialog.showModal();
+ });
+}
+
+const panel = document.querySelector('#editor');
+const status = document.querySelector('#status');
+
+
+const source='https://elian-serpa-salud.heroicgate32.chatgpt.site';
+const media=v=>v?.startsWith('/')?source+v:v;
+let session='';
+if(window.self!==window.top){document.body.replaceChildren();throw Error('Abre el editor directamente.')}
+async function api(path,payload){
+ const response=await fetch(source+'/editor-api/'+path,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'text/plain'},body:JSON.stringify({session,payload})});
+ const data=await response.json();
+ if(!response.ok){
+   if(response.status===401&&session){session='';location.reload()}
+   throw Error(data.error||'No se pudo completar la solicitud.');
+ }
+ if(path==='login')session=data.session;
+ if(path==='logout')session='';
+ return data;
+}
+function run(callback) {
+  return async event => {
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll('button')];
+    buttons.forEach(button => button.disabled = true);
+    status.textContent = '';
+    try { await callback(event.currentTarget); }
+    catch(error) { status.textContent = error.message; }
+    finally { buttons.forEach(button => button.disabled = false); }
+  };
+}
+const login = document.querySelector('#login');
+if (login) login.addEventListener('submit', run(async form => {
+  await api('login',Object.fromEntries(new FormData(form)));
+  form.reset();form.hidden=true;await startEditor();
+}));
+
+function imageSource(input, address) {
+  const file = input.files[0];
+  if (!file) return Promise.resolve(address.trim());
+  if (file.size > 640000) return Promise.reject(Error('El archivo debe pesar 640 KB o menos. Usa JPG, PNG o WebP.'));
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error('No se pudo leer la imagen.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function startEditor() {
+  const categories = panel.querySelector('#categories');
+  const fieldList = panel.querySelector('#field-list');
+  const title = panel.querySelector('#category-title');
+  const content = panel.querySelector('#content-panel');
+  const publications = panel.querySelector('#publication-panel');
+  const language = panel.querySelector('#field-language');
+  const languageLabel = panel.querySelector('#language-label');
+  const search = panel.querySelector('#field-search');
+  const noFields = panel.querySelector('#no-fields');
+  function action(text,fn,primary=false){
+    const b=element('button',text);b.type='button';b.className='button '+(primary?'primary':'outline');b.onclick=fn;return b;
+  }
+  function control(parent,name,value='',type='text',limit=160){
+    const l=element('label',name),i=element(type==='textarea'?'textarea':'input');
+    if(type==='textarea')i.rows=9;else i.type=type;
+    if(type!=='file')i.value=value;
+    i.maxLength=limit;l.append(i);parent.append(l);return i;
+  }
+  function destination(parent,original,initial='',lang='es'){
+    const l=element('label','Destino al hacer clic'),select=element('select');
+    const root=lang==='en'?'/en/':'/';
+    const choices=[['',original],...['Inicio','Consulta','Servicios','Guías','Perfil médico','Agendar cita','Contacto','Redes sociales'].map((label,n)=>[root+'#'+['recepcion','telemedicina','servicios','guias','consulta','agenda','contacto','redes'][n],label]),
+      ...['Habilitaciones','Programas de salud','Testimonios','Preguntas frecuentes','Apoyo al paciente','Centros de atención'].flatMap((section,i)=>Object.entries(state.edits).some(([k,v])=>k.startsWith('block:')&&JSON.parse(v).section===section&&JSON.parse(v).lang===lang)?[[root+'#'+['habilitaciones','programas','testimonios','preguntas','apoyo','centros'][i],section]]:[]),
+      ['https://wa.me/message/EIVC7MHKZDDBK1','WhatsApp'],['tel:+593991315176','Llamar'],['mailto:elian.serpa@hotmail.com','Correo electrónico'],
+      ...Object.entries({nutricion:'Nutrición',rehabilitacion:'Rehabilitación',familias:'Familias',cirugia:'Cirugía',emergencia:'Emergencia'}).map(([k,t])=>['/'+k+'/',t]),
+      ...state.guides.map(g=>['/guia/'+g.id+'/',g.title]),['custom','Otro enlace…']];
+    for(const [v,t] of choices)select.add(new Option(t,v));
+    l.append(select);parent.append(l);
+    const url=control(parent,'Dirección web, teléfono o correo','','text',2048);url.placeholder='https://…';
+    select.onchange=()=>{url.parentNode.hidden=select.value!=='custom';url.required=!url.parentNode.hidden};
+    function set(v){select.value=choices.some(([key])=>key===v)?v:'custom';url.value=select.value==='custom'?v:'';select.onchange()}
+    set(initial);return {set,get:()=>select.value==='custom'?url.value.trim():select.value};
+  }
+  function library(){
+    title.textContent='Guías para pacientes';
+    fieldList.replaceChildren(action('Nueva guía',()=>editor(),true),placement('Carrusel','es').button);
+    function row(name,fn,href){
+      const div=element('div');div.className='guide-row';
+      div.append(element('strong',name));
+      if(href){const view=element('a','Ver');view.href=media(href);view.target='_blank';div.append(view)}
+      div.append(action('Editar',fn));fieldList.append(div);
+    }
+    for(const g of state.guides)row(g.title,()=>editor(g),'/guia/'+g.id+'/');
+    fieldList.append(element('h3','Guías originales'));
+    for(const category of originals)row(category,()=>showCategory(category));
+  }
+  function editor(g){
+    title.textContent=g?'Editar guía':'Nueva guía';
+    const form=element('form');form.className='guide-form';
+    fieldList.replaceChildren(form);
+    const id=g?.id||crypto.randomUUID();
+    const name=control(form,'Título',g?.title,'text',120);name.required=true;
+    const summary=control(form,'Resumen para la biblioteca',g?.summary,'text',220);
+    const body=control(form,'Contenido de la guía',g?.body,'textarea',40000);
+    body.placeholder='Escribe la guía o adjunta un PDF más abajo.';
+    const color=control(form,'Color de la guía',g?.color||'#24566b','color');
+    form.append(element('h3','Imágenes'),element('p','La primera será la portada. Añade hasta 6 imágenes JPG, PNG o WebP de hasta 640 KB cada una.'));
+    const gallery=element('div');form.append(gallery);
+    function picture(i={}){
+      if(gallery.children.length>=6)return;
+      const box=element('div');box.className='picture';gallery.append(box);
+      const preview=element('img');preview.className='image-preview';preview.hidden=!i.src;if(i.src)preview.src=media(i.src);box.append(preview);
+      const file=control(box,'Subir imagen','','file');file.accept='image/jpeg,image/png,image/webp';
+      const address=control(box,'O usar una URL de imagen',i.src?.startsWith('https:')?i.src:'','url',2048);
+      file.onchange=()=>{if(file.files[0]){preview.src=URL.createObjectURL(file.files[0]);preview.hidden=false}};
+      const alt=control(box,'Descripción de la imagen',i.alt);
+      const link=destination(box,'Sin enlace',i.link);
+      box.append(action('Usar como portada',()=>gallery.prepend(box)),action('Quitar imagen',()=>box.remove()));
+      box.read=async()=>({src:await imageSource(file,address.value||i.src||''),alt:alt.value,link:link.get()});
+    }
+    (g?.images.length?g.images:[{}]).forEach(picture);
+    form.append(action('Añadir imagen',()=>picture()));
+    const pdf=control(form,'Adjuntar PDF (hasta 1,4 MB)','','file');pdf.accept='application/pdf';
+    let existing=g?.pdf||'';
+    if(existing){const discard=action('Quitar PDF actual',()=>{existing='';discard.remove()});form.append(discard)}
+    const label=control(form,'Texto del botón opcional',g?.label,'text',80);
+    const url=destination(form,'Sin botón',g?.url);
+    const message=element('output');message.setAttribute('role','status');
+    const save=action(g?'Publicar cambios':'Publicar guía',null,true);save.type='submit';
+    const buttons=element('div');buttons.className='actions';buttons.append(save,action('Cancelar',library));
+    if(g)buttons.append(action('Retirar guía',async()=>{
+      if(!confirm('¿Eliminar esta guía y sus archivos de la web?'))return;
+      try{await api('guide',{id,remove:true});state.guides=state.guides.filter(x=>x.id!==id);library()}catch(e){message.textContent=e.message}
+    }));
+    form.append(message,buttons);
+    form.onsubmit=async e=>{
+      e.preventDefault();save.disabled=true;message.textContent='Publicando…';
+      try{
+        const images=(await Promise.all([...gallery.children].map(box=>box.read()))).filter(i=>i.src);
+        const file=pdf.files[0];
+        if(file?.size>1400000)throw Error('El PDF supera 1,4 MB.');
+        const documentFile=file?await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('No se pudo leer el PDF.'));r.readAsDataURL(file)}):existing;
+        if(!body.value.trim()&&!documentFile&&!url.get())throw Error('Agrega contenido, un PDF o un enlace.');
+        const en=await reviewEnglish({title:name.value,summary:summary.value,body:body.value,label:label.value},g?.en||{},{title:120,summary:220,body:40000,label:80});
+        const {guide}=await api('guide',{id,en,title:name.value.trim(),summary:summary.value,body:body.value,color:color.value,images,pdf:documentFile,label:label.value,url:url.get()});
+        state.guides=[guide,...state.guides.filter(x=>x.id!==id)];library();fieldList.prepend(element('output','Guía publicada.'));title.scrollIntoView();
+      }catch(error){message.textContent=error.message}finally{save.disabled=false}
+    };
+    name.focus();
+  }
+  const originals=['Nutrición','Ejercicios y rehabilitación','Padres de familia','Cirugía','Emergencia'];
+  const optionalSections=['Habilitaciones','Programas de salud','Apoyo al paciente','Centros de atención','Preguntas frecuentes','Testimonios'];
+  const displayName=s=>({'Formación y experiencia':'Experiencia profesional','Formación continua':'Cursos y formación continua'})[s]||s;
+  const menu=[
+    ['Página principal',['Menú','Portada','Perfil profesional','Formación académica','Formación continua','Formación y experiencia','Habilitaciones','Datos de consulta','Servicios','Programa de peso','Programas de salud','Consultorio','Biblioteca','Mis guías','Testimonios','Preguntas frecuentes','Apoyo al paciente','Centros de atención','Publicaciones','Contacto','Pie de página']],
+    ['Ajustes generales',['Imágenes','Botones y enlaces','Colores']]
+  ];
+  const sectionChoice=panel.querySelector('#section-choice');
+  const localImages={'Menú':['logo'],'Portada':['detalle'],'Perfil profesional':['retrato'],'Consultorio':['recepcion','portada','pared','biblioteca'],'Pie de página':['logo']};
+  const imagesBySection=section=>localImages[section]?.map(key=>'image-'+key)||[];
+  function openSection(category){
+    status.textContent='';search.value='';showCategory(category);
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  sectionChoice.onchange=()=>openSection(sectionChoice.value);
+  let state;
+  let selected;
+  let visibleFields = [];
+  const drafts = new Map();
+  const element = (tag,text) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  function fieldCard(id,[,kind,fallback,label,lang,original]) {
+    const card = element('details');
+    card.className = 'edit-field';card.dataset.kind=kind;card.dataset.key=id;
+    const caption = element('summary');
+    card.addEventListener('toggle',()=>{if(card.open)card.scrollIntoView({block:'nearest',behavior:'instant'})});
+    const summaryText = element('span');
+    if(label==='Institución y fecha')card.classList.add('subfield');
+    caption.append(element('small',label),summaryText);
+    const form = element('form');
+    const preview = element('div');
+    const input = element(kind === 'text' ? 'textarea' : 'input');
+    const upload = element('input');
+    const inputLabel = element('label',kind === 'image' ? 'Dirección HTTPS de la imagen' : label);
+    inputLabel.append(input);
+    if (kind === 'text') {
+      input.rows = fallback.length > 100 ? 4 : 2;
+      input.maxLength = 8000;
+    } else input.type = kind === 'color' ? 'color' : 'url';
+    const feedback = element('output');
+    feedback.setAttribute('aria-live','polite');
+    const actions = element('div');
+    actions.className = 'actions';
+    const save = element('button','Publicar cambios');
+    save.className = 'button primary';
+    const reset = element('button','Restaurar original');
+    reset.className = 'button outline';
+    reset.type = 'button';
+    actions.append(save,reset);
+    if(kind==='text'){
+      const hidden=!!state.edits['hide:'+id];
+      if(hidden)caption.prepend(element('small','Oculto'));
+      actions.append(action(hidden?'Volver a mostrar':(['Curso','Trayectoria'].includes(label)||selected==='Formación académica'&&label==='Título')?'Quitar de la página':selected==='Biblioteca'&&label==='Subtítulo'?'Ocultar guía completa':'Ocultar',async()=>{
+        try{await api('visibility',{id,hidden:!hidden});await refresh();showCategory(selected)}
+        catch(err){feedback.textContent=err.message}
+      }));
+    }
+
+    if (kind === 'image') {
+      upload.type = 'file';
+      upload.accept = 'image/jpeg,image/png,image/webp';
+      const uploadLabel = element('label','Subir foto (JPG, PNG o WebP, hasta 640 KB)');
+      uploadLabel.append(upload);
+      form.append(preview,inputLabel,uploadLabel);
+    } else form.append(inputLabel);
+    if(label==='Curso'){
+      const key='cert:'+id.slice(9,-3),current=state.edits[key];
+      const box=element('div');box.className='actions';
+      const pick=element('input');pick.type='file';pick.accept='application/pdf';
+      const note=element('label','Certificado público · PDF hasta 1,4 MB · ambos idiomas');
+      note.append(pick);form.append(note,box);
+      async function publish(remove){
+        if(remove&&!confirm('¿Quitar este certificado de ambos idiomas?'))return;
+        try{
+          let upload='';
+          if(!remove){
+            const f=pick.files[0];if(!f||f.size>1400000)throw Error('Elige un PDF de hasta 1,4 MB.');
+            upload=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>fail(Error('No se pudo leer el PDF.'));r.readAsDataURL(f)});
+          }
+          await api('certificate',{id,remove,upload});await refresh();showCategory(selected);status.textContent=remove?'Certificado retirado.':'Certificado publicado.';
+        }catch(e){feedback.textContent=e.message}
+      }
+      box.append(action(current?'Reemplazar PDF':'Publicar PDF',()=>publish(false)));
+      if(current){
+        caption.prepend(element('small','PDF'));
+        const a=element('a','Descargar certificado');a.href=media(current);
+        box.append(a,action('Quitar PDF',()=>publish(true)));
+      }
+    }
+    if(kind==='video'){
+      input.placeholder='https://…';
+      form.append(element('p','Pega el enlace de tu video. Los archivos MP4 o WebM se reproducen en la portada. Otros enlaces se abren en una pestaña nueva. Deja el campo vacío para ocultarlo.'));
+    }
+    const linked=kind==='image'||original;
+    const key='link:'+id;
+    const dest=linked?destination(form,original?'Original · '+original:'Sin enlace personalizado',state.edits[key],lang):null;
+    form.append(actions,feedback);
+    card.append(caption,form);
+
+    function update() {
+      const saved = state.edits[id] ?? fallback;
+      const draft = drafts.get(id);
+      if (kind === 'image') {
+        preview.replaceChildren();
+        if (saved) {
+          const img = element('img');
+          img.className = 'image-preview';
+          img.alt = label;
+          img.referrerPolicy = 'no-referrer';
+          img.src = media(saved);
+          preview.append(img);
+        } else {
+          const tile = element('div');
+          tile.className = 'image-preview guide-image ' + id.slice(6);
+          tile.append(element('span'));
+          preview.append(tile);
+        }
+        input.value = draft?.value ?? (state.edits[id]?.startsWith('https://') ? saved : '');
+        input.placeholder = 'https://…';
+      } else input.value = draft?.value ?? saved;
+      if(kind==='image'&&saved){
+        const thumb=element('img');thumb.src=media(saved);thumb.alt='';thumb.className='asset-thumb';thumb.loading='lazy';
+        caption.querySelector('.asset-thumb')?.remove();caption.prepend(thumb);
+      }
+      summaryText.textContent = kind === 'text' ? (saved.trim().slice(0,110) || 'Sin texto') : kind === 'color' ? saved : kind==='video'?(saved?'Publicado':'Sin video'):'';
+      reset.disabled = !Object.hasOwn(state.edits,id)&&!state.edits[key];
+    }
+    function filter(query) {
+      const haystack = [label,fallback.slice(0,8000),state.edits[id] ?? '',input.value].join(' ');
+      card.hidden = !normalize(haystack).includes(query);
+      return !card.hidden;
+    }
+    input.addEventListener('input',() => drafts.set(id,{value:input.value}));
+    async function commit(restore) {
+      feedback.textContent = '';
+      save.disabled = reset.disabled = true;
+      try {
+        const value = restore ? null : kind === 'image' ? await imageSource(upload,input.value||state.edits[id]||"") : input.value.trim();
+        const other=state.pairs[id];
+        if(other){
+          const link=linked?(restore?'':dest.get()):undefined;
+          if(!restore&&!value)throw Error('Escribe el texto o usa Quitar de la página.');
+          const english=restore?null:(await reviewEnglish({value},{value:state.edits[other]??state.fields[other][2]})).value;
+          await api('pair',{id,value,english,link});
+          if(restore)delete state.edits[other];else state.edits[other]=english;
+          drafts.delete(other);
+          if(linked){state.edits[key]=link;state.edits['link:'+other]=link.replace(/^\/#/,'/en/#');dest.set(link)}
+        }else if(linked){
+          const link=restore?'':dest.get();
+          await api('publishField',{id,value:value||null,link});
+          state.edits[key]=link;dest.set(link);
+        }else await api('edit',{id,value});
+        if (restore || (linked&&!value)) delete state.edits[id];
+        else state.edits[id] = value;
+        drafts.delete(id);
+        upload.value = '';
+        feedback.textContent = restore ? 'Se restauró el contenido original.' : 'Cambios publicados.';
+        update();
+      } catch(error) { feedback.textContent = error.message; }
+      finally { save.disabled = false; reset.disabled = !Object.hasOwn(state.edits,id)&&!state.edits[key]; }
+    }
+    form.addEventListener('submit',event=>{event.preventDefault();commit(false);});
+    reset.addEventListener('click',()=>commit(true));
+    update();
+    return {card,filter,id};
+  }
+
+  const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  function placement(section,lang,blocks=[]){
+    const fields=Object.entries(state.fields).filter(([,v])=>v[0]===(section==='Carrusel'?'Biblioteca':section)&&v[4]===lang&&v[1]==='text');
+    function names(kind){
+      return fields.filter(([,v])=>v[3]===kind).map(([id,v])=>(state.edits['hide:'+id]?'Oculto · ':'')+(state.edits[id]||v[2]));
+    }
+    const text=names('Texto'),labels=names('Etiqueta'),buttons=names('Botón'),links=names('Enlace');
+    const mapped={
+      'Fotos del consultorio':imagesBySection('Consultorio').map(id=>state.fields[id][3]),
+      'Formación académica':names('Título'),
+      'Formación continua':names('Curso'),
+      'Formación y experiencia':names('Trayectoria'),
+      'Servicios':[...names('Nombre del servicio').slice(0,8),...buttons,...names('Nombre del servicio').slice(8)],
+      'Perfil profesional':[text.at(-1)],
+      'Biblioteca':['Carrusel de guías'],
+      'Carrusel':names('Subtítulo'),
+      'Datos de consulta':labels,
+      'Contacto':labels,
+      'Menú':[links[1],'Servicios',links[2],'Perfil profesional',links[3]],
+      'Portada':[text[1],'Botones de la portada'],
+      'Pie de página':[names('Dato')[0],labels.at(-1)],
+      'Programa de peso':[...names('Subtítulo'),names('Dato')[0],'Aviso y reserva'],
+      'Publicaciones':[]
+    };
+    const base=(mapped[section]||names('Tema')).map((name,i)=>({id:'o'+i,name:name||'Elemento '+(i+1)}));
+    if(section==='Servicios')base.push(...base.splice(8,1));
+    if(section==='Carrusel')base.unshift(...state.guides.map(g=>({id:'g'+g.id,name:g.title})));
+    if(section==='Publicaciones')base.push(...state.posts.map(p=>({id:'p'+p.id,name:p.title})));
+    base.push(...blocks.map(b=>({id:'b'+b.id,name:b.title,kind:b.fold?'Desplegable':b.file?'Archivo':'Contenido'})));
+    const key='order:'+lang+':'+section;
+    const previous=JSON.parse(state.edits[key]||'[]');
+    const found=previous.map(id=>base.find(x=>x.id===id)).filter(Boolean);
+    const extra=base.filter(x=>!previous.includes(x.id));
+    const items=['Carrusel','Publicaciones'].includes(section)?extra.concat(found):found.concat(extra);
+    function choose(form,id){
+      const label=element('label','Posición en la sección'),select=element('select');
+      const others=items.filter(x=>x.id!==id);
+      for(const [i,x] of others.entries())select.add(new Option((i+1)+' · Antes de '+x.name.slice(0,48),i));
+      select.add(new Option((others.length+1)+' · Al final',others.length));
+      select.selectedIndex=items.some(x=>x.id===id)?items.findIndex(x=>x.id===id):others.length;
+      label.append(select);form.append(label);
+      return ()=>{const ids=others.map(x=>x.id);ids.splice(select.selectedIndex,0,id);return ids};
+    }
+    function open(){
+      let draft=items.slice(),history=[],drag=null;
+      const modal=element('dialog');modal.className='order-dialog';document.body.append(modal);
+      const head=element('header'),foot=element('div'),list=element('ol'),message=element('output');
+      message.setAttribute('role','status');
+      const heading=element('h2',section==='Carrusel'?'Orden de las guías':section);
+      heading.id='order-heading';modal.setAttribute('aria-labelledby',heading.id);
+      head.append(element('small','ORDEN DE APARICIÓN'+(section==='Publicaciones'||originals.includes(section)?'':lang==='es'?' · ESPAÑOL':' · INGLÉS')),heading,element('p','Sube o baja cada elemento, arrástralo o selecciona su número de posición.'));
+      if(section==='Publicaciones'&&items.length>30)head.append(element('p','La portada muestra las primeras 30 publicaciones.'));
+      const undo=action('Deshacer',()=>{draft=history.pop();paint()});
+      const cancel=action('Cancelar',()=>modal.close());
+      const publish=action('Publicar orden',async()=>{
+        const order=draft.map(x=>x.id);
+        modal.inert=true;message.textContent='Publicando…';
+        try{
+          await api('order',{section,lang,order});
+          state.edits[key]=JSON.stringify(order);
+          items.splice(0,items.length,...draft);sortButton.dispatchEvent(new Event('published'));
+          modal.close();
+          status.textContent='Orden publicado · '+section;
+          const toast=element('div','✓ Orden publicado');toast.className='saved-order';toast.role='status';document.body.append(toast);setTimeout(()=>toast.remove(),3200);
+        }catch(error){message.textContent=error.message}finally{modal.inert=false}
+      },true);
+      foot.className='order-actions';foot.append(message,undo,cancel,publish);modal.append(head,list,foot);
+      modal.onclose=()=>modal.remove();
+      function move(from,to){
+        if(from===to||from<0||to<0||to>=draft.length)return;
+        history.push(draft.slice());draft.splice(to,0,draft.splice(from,1)[0]);paint();
+        const row=list.children[to];row.classList.add('moved');row.scrollIntoView({block:'nearest'});row.focus({preventScroll:true});
+      }
+      function paint(){
+        list.replaceChildren();undo.disabled=!history.length;
+        publish.disabled=draft.every((x,i)=>items[i]===x);
+        message.textContent=publish.disabled?items.length+' elementos':'Cambios sin publicar';
+        draft.forEach((x,i)=>{
+          const row=element('li'),select=element('select'),name=element('span',x.name);
+          row.tabIndex=-1;row.draggable=true;
+          if(x.kind)name.prepend(element('small',x.kind));
+          select.setAttribute('aria-label','Posición de '+x.name);
+          draft.forEach((_,n)=>select.add(new Option(n+1,n)));select.selectedIndex=i;
+          select.onchange=()=>move(i,select.selectedIndex);
+          const controls=['Subir','Bajar'].map((label,n)=>{
+            const delta=n?1:-1,b=element('button',label);
+            b.type='button';b.disabled=!draft[i+delta];b.setAttribute('aria-label',label+' '+x.name);
+            b.onclick=()=>move(i,i+delta);return b;
+          });
+          row.ondragstart=e=>{drag=i;e.dataTransfer.setData('text/plain',String(i))};
+          row.ondragover=e=>{if(drag!==null){e.preventDefault();row.classList.add('over')}};
+          row.ondragleave=()=>row.classList.remove('over');
+          row.ondrop=e=>{e.preventDefault();row.classList.remove('over');if(drag!==null)move(drag,i);drag=null};
+          row.ondragend=()=>{drag=null;list.querySelectorAll('.over').forEach(n=>n.classList.remove('over'))};
+          row.append(select,name,...controls);list.append(row);
+        });
+      }
+      paint();modal.showModal();
+    }
+    const sortButton=action(section==='Carrusel'?'Ordenar guías':section==='Fotos del consultorio'?'Ordenar fotos':'Ordenar',open);
+    return {choose,items,button:sortButton};
+  }
+  function extras(section){
+    const lang=languageLabel.hidden?'es':language.value;
+    const menuLink=section==='Menú';
+    const area=element('div'),bar=element('div'),slot=element('div');
+    bar.className='actions';area.append(bar,slot);fieldList.prepend(area);
+    const name=({'Servicios':'servicio','Biblioteca':'recurso','Perfil profesional':'información','Formación académica':'título','Formación y experiencia':'experiencia','Formación continua':'curso','Habilitaciones':'habilitación','Programas de salud':'programa','Testimonios':'testimonio','Preguntas frecuentes':'pregunta','Centros de atención':'centro','Menú':'enlace'})[section]||'contenido';
+    bar.append(action('Añadir '+name,()=>edit({fold:section==='Preguntas frecuentes'}),true));
+    if(!menuLink&&section!=='Formación académica'&&section!=='Preguntas frecuentes')bar.append(action('Añadir desplegable',()=>edit({fold:true})));
+    if(section==='Formación académica')bar.append(action('Editar cursos',()=>openSection('Formación continua')));
+    if(section==='Perfil profesional')bar.append(action('Añadir certificado',()=>edit({fold:true},true)));
+    if(section==='Biblioteca')bar.append(action('Gestionar guías',()=>showCategory('Mis guías')));
+    const blocks=Object.entries(state.edits).filter(([k])=>k.startsWith('block:')).map(([,v])=>JSON.parse(v)).filter(b=>b.section===section&&b.lang===lang).sort((a,b)=>a.created-b.created);
+    const preview=element('a','Ver sección');
+    if(optionalSections.includes(section)&&!blocks.length){
+      preview.hidden=true;
+      area.append(element('p','Esta sección está oculta. Aparecerá al publicar el primer elemento.'+(section==='Testimonios'?' Usa solo testimonios autorizados y sin datos clínicos identificables.':'')));
+    }
+    const layout=placement(section,lang,blocks);
+    if(!preview.hidden&&layout.items.length>1)bar.append(layout.button);
+    const routes={'Formación académica':'#formacion','Formación continua':'#cursos','Formación y experiencia':'#formacion','Consultorio':'#consultorio','Habilitaciones':'#habilitaciones','Programas de salud':'#programas','Testimonios':'#testimonios','Preguntas frecuentes':'#preguntas','Apoyo al paciente':'#apoyo','Centros de atención':'#centros','Servicios':'#servicios','Perfil profesional':'#consulta','Datos de consulta':'#telemedicina','Biblioteca':'#guias','Contacto':'#contacto','Pie de página':'#pie','Programa de peso':'#programa','Portada':'#recepcion','Menú':''};
+    const paths=['nutricion','rehabilitacion','familias','cirugia','emergencia'];
+
+    preview.href=originals.includes(section)?(lang==='en'?'/en/':'/')+paths[originals.indexOf(section)]+'/':(lang==='en'?'/en/':'/')+(routes[section]||'');
+    preview.href='/consulta'+preview.getAttribute('href');preview.target='_blank';preview.rel='noopener';preview.className='section-preview';bar.append(preview);
+    if(section==='Biblioteca')bar.append(placement('Carrusel',lang).button);
+    title.parentElement.append(preview);
+    for(const b of blocks){
+      const row=element('div');row.className='guide-row';
+      row.append(element('strong',(b.fold?'Desplegable · ':'')+b.title),action('Editar',()=>edit(b)),action('Eliminar',async event=>{
+        if(!confirm('¿Eliminar «'+b.title+'» y su archivo?'))return;
+        event.target.disabled=true;
+        try{await api('block',{id:b.id,remove:true});await refresh();showCategory(selected)}
+        catch(err){event.target.disabled=false;alert(err.message)}
+      }));
+      row.dataset.block='b'+b.id;area.append(row);
+      visibleFields.push({filter(q){row.hidden=!normalize(b.title+' '+b.body).includes(q);return !row.hidden}});
+    }
+    // Place editable rows in their published order without rebuilding open forms.
+    if(section==='Consultorio'){
+      const gallery=placement('Fotos del consultorio',lang);
+      const photos=imagesBySection(section).map(id=>visibleFields.find(x=>x.id===id).card);
+      const arrangePhotos=()=>{for(const x of gallery.items)fieldList.append(photos[Number(x.id.slice(1))])};
+      arrangePhotos();gallery.button.addEventListener('published',arrangePhotos);
+      bar.prepend(gallery.button);
+    }
+    const rows=new Map([...area.querySelectorAll('[data-block]')].map(node=>[node.dataset.block,[node]]));
+    const parts=visibleFields.filter(x=>x.card&&x.id&&state.fields[x.id][1]==='text');
+    const ofType=type=>parts.filter(x=>state.fields[x.id][3]===type);
+    const put=(i,group)=>rows.set('o'+i,group.map(x=>x.card));
+    if(section==='Servicios'){
+      ofType('Elemento de lista').forEach((x,i)=>put(i<8?i:i+1,[ofType('Nombre del servicio')[i],x]));
+      put(8,ofType('Botón'));
+    }else if(section==='Formación académica'){
+      put(0,[...ofType('Título'),...ofType('Universidad'),...ofType('Código ACESS')]);
+    }else if(section==='Formación continua'){
+      ofType('Curso').forEach((x,i)=>put(i,parts.slice(parts.indexOf(x),parts.indexOf(x)+2)));
+    }else if(section==='Formación y experiencia'){
+      ofType('Trayectoria').forEach((x,i)=>put(i,parts.slice(parts.indexOf(x),parts.indexOf(x)+2)));
+
+    }else if(section==='Perfil profesional'){
+      put(0,ofType('Texto').slice(-1));
+    }else if(section==='Datos de consulta'){
+      const strip=parts.filter(x=>!x.id.startsWith('visit-title'));
+      for(let i=0;i<3;i++)put(i,strip.slice(3*i,3*i+3));
+      ofType('Encabezado').forEach(x=>area.after(x.card));
+    }else if(section==='Portada'){
+      put(0,ofType('Texto').slice(-1));put(1,ofType('Botón'));
+    }else if(section==='Biblioteca'){
+      const group=parts.slice(2);
+      const order=placement('Carrusel',lang).items.filter(x=>x.id.startsWith('o'));
+      put(0,order.flatMap(x=>group.slice(Number(x.id.slice(1))*4,Number(x.id.slice(1))*4+4)));
+    }else if(section==='Contacto'){
+      const terms=ofType('Etiqueta');
+      terms.forEach((x,i)=>put(i,parts.slice(parts.indexOf(x),terms[i+1]?parts.indexOf(terms[i+1]):undefined)));
+    }else if(originals.includes(section)){
+      const topics=ofType('Tema');
+      topics.forEach((x,i)=>put(i,parts.slice(parts.indexOf(x),parts.indexOf(x)+2)));
+    }
+    const sortRows=()=>{
+      for(const item of layout.items)if(rows.has(item.id))fieldList.append(...rows.get(item.id));
+    };
+    sortRows();layout.button.addEventListener('published',sortRows);
+    function edit(b,certificate=false){
+      const id=b.id||crypto.randomUUID();
+      const form=element('form');form.className='guide-form picture';slot.replaceChildren(form);
+      form.append(element('h3',certificate?'Nuevo certificado':b.id?'Editar elemento':b.fold?'Nuevo desplegable':'Añadir '+name));
+      const getOrder=layout.choose(form,'b'+id);
+      const heading=control(form,certificate?'Nombre del certificado':section==='Formación continua'?'Nombre del curso':'Título',b.title);heading.required=true;
+      const fold=element('input');fold.type='checkbox';fold.checked=!!b.fold;
+      const mode=element('label','Mostrar como desplegable');if(section==='Formación académica'){fold.checked=false;mode.hidden=true}mode.prepend(fold);form.append(mode);
+      const body=control(form,section==='Formación continua'?'Institución, fecha y detalles':'Descripción',b.body,'textarea',16000);body.rows=4;
+      const file=control(form,section==='Formación continua'?'Certificado público · PDF hasta 1,4 MB':'Archivo público opcional · PDF hasta 1,4 MB o JPG, PNG, WebP hasta 640 KB','','file');
+      file.accept='application/pdf,image/jpeg,image/png,image/webp';
+      let clear=false;
+      if(b.file){
+        const view=element('a','Ver archivo actual');view.href=media(b.file);view.target='_blank';
+        form.append(view,action('Quitar archivo',event=>{clear=true;view.remove();event.target.remove()}));
+      }
+      const url=control(form,menuLink?'Destino':'Enlace opcional',b.url,'text',2048);url.placeholder='https://… o /ruta/';url.required=menuLink;
+      const label=control(form,'Texto del enlace',b.label,'text',100);
+      if(menuLink)for(const input of [fold,body,file,label])input.parentElement.hidden=true;
+      const save=action('Publicar',null,true),msg=element('output');save.type='submit';msg.role='status';
+      form.append(msg,save,action('Cancelar',()=>slot.replaceChildren()));
+      form.onsubmit=async event=>{
+        event.preventDefault();save.disabled=true;msg.textContent='Publicando…';
+        try{
+          let upload='';
+          const f=file.files[0];
+          if(f){
+            if(f.size>(f.type==='application/pdf'?1400000:640000))throw Error('El archivo supera el tamaño permitido.');
+            upload=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Error de lectura'));reader.readAsDataURL(f)});
+          }
+          const en=lang==='es'?await reviewEnglish({title:heading.value,body:body.value,label:label.value},b.en||{},{title:160,body:16000,label:100}):undefined;
+          await api('block',{id,en,order:getOrder(),section,lang,title:heading.value.trim(),body:body.value,url:url.value.trim(),label:label.value,fold:fold.checked,upload,clear});
+          await refresh();search.value='';showCategory(selected);status.textContent='Contenido publicado.';
+        }catch(err){msg.textContent=err.message}finally{save.disabled=false}
+      };
+      heading.focus();form.scrollIntoView({block:'nearest'});
+    }
+  }
+
+  function applySearch() {
+    if(selected==="Mis guías")return;const query = normalize(search.value.trim());
+    let matches = 0;
+    for (const field of visibleFields) if (field.filter(query)) matches++;
+    noFields.hidden = matches > 0;
+  }
+  const pageLabel=element('label','Página'),page=element('select');
+  for(const p of ['Página principal',...originals])page.add(new Option(p,p));
+  pageLabel.append(page);languageLabel.before(pageLabel);
+  page.onchange=()=>{search.value='';showCategory(selected)};
+  function showCategory(category) {
+    pageLabel.hidden=category!=='Botones y enlaces';
+    selected = category;
+    sectionChoice.value=originals.includes(category)?'Mis guías':category;
+    title.parentElement.querySelector('.section-preview')?.remove();
+    content.dataset.section=category;
+    panel.querySelector('#workspace').dataset.mode=category;
+    const key=language.value;
+    for(const b of categories.querySelectorAll('button')){
+      if(!optionalSections.includes(b.textContent))continue;
+      const populated=Object.entries(state.edits).some(([k,v])=>k.startsWith('block:')&&JSON.parse(v).lang===key&&JSON.parse(v).section===b.textContent);
+      b.classList.toggle('empty-section',!populated);b.title=populated?'':'Sección oculta hasta añadir contenido';
+    }
+    for (const button of categories.querySelectorAll('button')) {
+      button.setAttribute('aria-current',String(button.textContent === displayName(originals.includes(category)?'Mis guías':category)));
+    }
+    publications.hidden = category !== 'Publicaciones';
+    content.hidden = !publications.hidden;
+    if (content.hidden) return;
+    const guides=category==='Mis guías';
+    search.closest('.editor-filters').hidden=guides;
+    noFields.hidden=true;
+    if(guides){library();return}
+    const local=imagesBySection(category);
+    const items = Object.entries(state.fields).filter(([id,row])=>row[1]!=='link' && !['#main','/admin/'].includes(row[2]) && !['index-html-12','index-html-13','en-index-html-12','en-index-html-13','index-html-1','index-html-6','en-index-html-1','en-index-html-6'].includes(id) && (category==='Botones y enlaces'?row[5]&&(page.selectedIndex===0?!originals.includes(row[0]):row[0]===page.value):row[0]===category));
+    if(category==='Portada')items.sort(([a],[b])=>Number(b.startsWith('headline-'))-Number(a.startsWith('headline-')));
+    if(category==='Perfil profesional')items.sort(([a],[b])=>Number(a.includes('index-html'))-Number(b.includes('index-html')));
+    if(category==='Servicios')items.sort(([,a],[,b])=>Number(a[3]==='Botón')-Number(b[3]==='Botón'));
+    if(category==='Imágenes'){
+      const all=[...new Set(Object.keys(localImages).flatMap(imagesBySection))];
+      items.sort(([a],[b])=>(all.includes(a)?all.indexOf(a):99)-(all.includes(b)?all.indexOf(b):99));
+    }
+    items.push(...local.map(id=>[id,state.fields[id]]));
+    languageLabel.hidden = !items.some(([,row])=>row[4]==='en');
+    title.textContent = displayName(category);
+    visibleFields = items.filter(([,row])=>languageLabel.hidden || !row[4] || row[4]===language.value)
+      .map(([id,row])=>fieldCard(id,category==="Botones y enlaces"?[...row.slice(0,3),row[0]+" · "+row[3],...row.slice(4)]:row));
+    fieldList.replaceChildren(...visibleFields.map(({card})=>card));
+    if(category==='Portada'){
+      const label=fieldList.querySelector('[data-key$="html-8"] small');
+      if(label)label.textContent='Palabra destacada';
+    }
+    if(!['Botones y enlaces','Imágenes','Colores'].includes(category))extras(category);
+    if(originals.includes(category))fieldList.prepend(action('Volver a mis guías',()=>showCategory('Mis guías')));
+    applySearch();
+  }
+  language.addEventListener('change',()=>showCategory(selected));
+  search.addEventListener('input',applySearch);
+
+  panel.querySelector('#publish').addEventListener('submit',run(async form => {
+    const en=await reviewEnglish({title:form.elements.title.value,body:form.elements.body.value},{},{title:150});
+    await api('publish',{en,title:form.elements.title.value,body:form.elements.body.value,
+      image:await imageSource(form.elements.photo,form.elements.image.value)});
+    form.reset();
+    await refresh();
+    status.textContent = 'Publicación creada.';
+  }));
+  panel.querySelector('#logout').addEventListener('submit',run(async () => {
+    await api('logout',{});
+    location.reload();
+  }));
+  async function refresh() {
+    state = await api('data');
+    const posts = panel.querySelector('#posts');
+    publications.querySelector('.post-order')?.remove();
+    if(state.posts.length>1){const sort=placement('Publicaciones','es').button;sort.classList.add('post-order');posts.before(sort)}
+    posts.replaceChildren(...state.posts.map(post => {
+      const li = document.createElement('li');
+      li.textContent = post.title + ' ';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Retirar';
+      button.addEventListener('click', async () => {
+        if (!confirm('¿Retirar esta publicación de la web?')) return;
+        button.disabled = true;
+        try { await api('unpublish',{id:post.id}); await refresh(); status.textContent='Publicación retirada.'; }
+        catch (error) { status.textContent=error.message;button.disabled=false; }
+      });
+      li.append(button);
+      return li;
+    }));
+
+  }
+  return refresh().then(() => {
+    for (const [heading,items] of menu) {
+      const group=element('optgroup');group.label=heading;sectionChoice.append(group);
+      const buttons = element('div');
+      buttons.className = 'category-buttons';
+      for (const item of items) {
+        group.append(new Option(displayName(item),item));
+        const button = element('button',displayName(item));
+        button.type = 'button';
+        button.addEventListener('click',()=>openSection(item));
+        buttons.append(button);
+      }
+      categories.append(element('h3',heading),buttons);
+    }
+    showCategory('Portada');
+    panel.hidden=false;
+  }).catch(error=>{status.textContent=error.message;login.hidden=false;session=''});
+}
+
+if(panel&&!login)startEditor();
