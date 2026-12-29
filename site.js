@@ -103,9 +103,11 @@ if(document.body.dataset.layout){
 }
 
 
+
 function previewUpload(event){
   const a=event.target.closest('a[href]');
-  if(!a || a.origin!==new URL(originSite).origin || !/^\/archivo\/[^/]+\/[^/]+\.(img|png|jpe?g|webp|gif|avif)$/i.test(a.pathname))return;
+  const pdf=a && a.origin===new URL(originSite).origin && /^\/archivo\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.pdf$/i.test(a.pathname);
+  if(!pdf && (!a || a.origin!==new URL(originSite).origin || !/^\/archivo\/[^/]+\/[^/]+\.(img|png|jpe?g|webp|gif|avif)$/i.test(a.pathname)))return;
   event.preventDefault();
   const en=document.documentElement.lang==='en';
   const modal=document.createElement('dialog'), close=document.createElement('button');
@@ -132,6 +134,58 @@ function previewUpload(event){
   modal.append(status);
   const fail=()=>{status.textContent=en?'Unable to display the file.':'No se pudo mostrar el archivo.'};
 
+  if(pdf){
+    const path='documentos'+a.pathname;
+    const pane=document.createElement('div');
+    pane.style.cssText='width:min(90vw,960px);height:74dvh;overflow:auto;background:#eeeae2;overscroll-behavior:contain';
+    pane.tabIndex=0;
+    pane.append(status);
+    modal.append(pane);
+    let task,scale=1;
+    const options={signal:stop.signal};
+    stop.signal.addEventListener('abort',()=>task?.destroy());
+    (async()=>{
+      const lib=await import('/consulta/vendor/pdf.min.mjs');
+      lib.GlobalWorkerOptions.workerSrc='/consulta/vendor/pdf.worker.min.mjs';
+      {
+        const res=await fetch("/consulta/"+path,{...options,cache:"no-store"});
+        if(res.status===404){
+          status.textContent=en?'This PDF is being synced. Please try again later.':'El PDF está pendiente de sincronización. Vuelva a intentarlo más tarde.';
+          return;
+        }
+        if(!res.ok)throw Error();
+        const data=new Uint8Array(await res.arrayBuffer());
+        if(String.fromCharCode(...data.slice(0,5))!=='%PDF-')throw Error();
+        if(stop.signal.aborted)return;
+        task=lib.getDocument({data,isEvalSupported:false});
+        const doc=await task.promise;
+        const zoom=document.createElement('button');
+        zoom.type='button';
+        zoom.style.cssText=close.style.cssText+';float:left;margin-left:10px';
+        zoom.textContent=en?'Zoom in':'Ampliar';
+        zoom.onclick=()=>{
+          scale=scale===1?2:1;
+          pane.querySelectorAll('canvas').forEach(c=>c.style.width=scale*100+'%');
+          zoom.textContent=scale===1?(en?'Zoom in':'Ampliar'):(en?'Fit':'Ajustar');
+        };
+        close.before(zoom);
+        for(let n=1;n<=doc.numPages;n++){
+          const page=await doc.getPage(n);
+          const viewport=page.getViewport({scale:Math.min(2000/page.getViewport({scale:1}).width,3000/page.getViewport({scale:1}).height)});
+          const canvas=document.createElement('canvas');
+          canvas.width=viewport.width;canvas.height=viewport.height;
+          canvas.style.cssText='display:block;margin-bottom:8px;width:'+scale*100+'%';
+          canvas.setAttribute('aria-label',label+' · '+n+'/'+doc.numPages);
+          await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+          pane.insertBefore(canvas,status);
+          page.cleanup();
+        }
+        status.remove();
+        return;
+      }
+    })().catch(fail);
+    return;
+  }
   const image=new Image();
   image.alt=label;
   image.style.cssText='display:block;max-width:90vw;max-height:74dvh;object-fit:contain';

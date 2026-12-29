@@ -1,0 +1,33 @@
+name: Publicar documentos vigentes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '13,43 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: sync
+        run: node .github/documentos.mjs
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.sync.outputs.publish == 'yes'
+        with:
+          path: .
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
+        if: steps.sync.outputs.publish == 'yes'
