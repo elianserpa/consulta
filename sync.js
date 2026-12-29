@@ -21,10 +21,21 @@ async function refresh(){
  for(const row of doc.querySelectorAll('.office-extras [data-piece]'))if(row.querySelector('summary,strong')?.textContent==='Asistente · Dragoncito')row.hidden=true;
  document.body.replaceWith(doc.body);
  }catch{console.info('Mostrando la versión de respaldo.')}
- for(const file of ['site.js',...(document.body.classList.contains('clinic')?['dragon.js','clinic.js']:[])]){
- await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=25';script.onload=script.onerror=done;document.head.append(script)});
+ for(const file of ['site.js',...(document.body.classList.contains('clinic')?[...(typeof SerpaDragon==='undefined'?['dragon.js']:[]),'clinic.js']:[])]){
+ await new Promise(done=>{const script=document.createElement('script');script.src='/consulta/'+file+'?v=26';script.onload=script.onerror=done;document.head.append(script)});
  }
  document.dispatchEvent(new Event('siteReady'));
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+if(document.body.classList.contains('clinic')&&typeof SerpaDragon!=='undefined'){
+ let c=SerpaDragon.defaults();
+ try{Object.assign(c,JSON.parse(localStorage.getItem('dragon-flight26')))}catch{}
+ if(c.flight&&SerpaDragon.allowed(c)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const bird=document.createElement('div');
+   bird.className='arrival26'+(c.motion?' lively26':'');
+   bird.innerHTML=SerpaDragon.art;
+   bird.setAttribute('aria-hidden','true');
+   document.documentElement.append(bird);
+ }
 }
 refresh();

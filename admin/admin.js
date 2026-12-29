@@ -1117,9 +1117,9 @@ function startEditor() {
     }
     const base=group('Aparición','La hora corresponde al dispositivo del visitante.');
     const name=control(base,'Nombre del dragoncito (opcional)',es.name,'text',32);
-    const seconds=control(base,'Espera en segundos',String(es.seconds),'number');seconds.required=true;seconds.min=0;seconds.max=3600;seconds.step=1;
+    const seconds=control(base,'Mostrar opciones a los (segundos)',String(es.seconds),'number');seconds.required=true;seconds.min=0;seconds.max=3600;seconds.step=1;
     const frequency=select(base,'Frecuencia',[['always','En cada apertura'],['session','Una vez por sesión'],['daily','Una vez al día'],['off','No aparecer automáticamente']],es.frequency);
-    const flight=toggle(base,'Entrada volando',es.flight),motion=toggle(base,'Saludar con la mano',es.motion);
+    const flight=toggle(base,'Vuelo por el centro (3 segundos)',es.flight),motion=toggle(base,'Saludar y parpadear',es.motion);
     const greeting=group('Saludo y mensaje','Puedes editar ambos idiomas y probar cada franja horaria.');
     const greet=toggle(greeting,'Saludar según la hora',es.greet);
     const greetings={};
@@ -1148,7 +1148,7 @@ function startEditor() {
       add.classList.add('add-record');box.append(add);
     }
     const build=english=>({
-      name:name.value.trim(),seconds:Number(seconds.value),frequency:frequency.value,flight:flight.checked,motion:motion.checked,greet:greet.checked,
+      name:name.value.trim(),timing:2,seconds:Number(seconds.value),frequency:frequency.value,flight:flight.checked,motion:motion.checked,greet:greet.checked,
       ...Object.fromEntries(Object.entries(greetings).map(([key,value])=>[key,value(english)])),
       buttons:items.map(row=>({label:row.label(english),url:row.url.value.trim()})),
       rules:rules.map(row=>({words:row.words.value.trim(),reply:row.reply(english),label:row.label(english),url:row.url.value.trim()}))

@@ -404,16 +404,38 @@
     }
     const helper=el('aside','search-helper');helper.hidden=true;
     const settings=dragonSettings;
+    const arrival=one('.arrival26');
+    const {flight,frequency,motion}=settings;
+    try{localStorage.setItem('dragon-flight26',JSON.stringify({flight,frequency,motion}))}catch{}
+    if(!flight||!SerpaDragon.allowed(settings))arrival?.remove();
+    if(frequency!=='off'){
+      const friend=el('span','friend26'+(motion?' lively26':''));
+      friend.innerHTML=SerpaDragon.art;
+      head.prepend(friend);
+    }
+    function dock(){
+      if(frequency==='off'||dialog.open||!trigger.getBoundingClientRect)return;
+      const from=(one('.little-dragon',helper)||head).getBoundingClientRect();
+      const to=trigger.getBoundingClientRect();
+      const mini=el('span','dock26'+(motion?' lively26':''));
+      mini.innerHTML=SerpaDragon.art;
+      trigger.querySelector('.dock26')?.remove();
+      trigger.append(mini);
+      if(!quiet()&&mini.animate)mini.animate([{transform:'translate('+(from.left-to.left+22)+'px,'+(from.top-to.top+14)+'px) scale(2)'},{transform:'none'}],{duration:620,easing:'ease-in-out'});
+    }
     let stopped=false;
-    function hide(){stopped=true;helper.hidden=true;SerpaDragon.remember(settings)}
-    function open(){hide();toggleMenu(false);paint();dialog.showModal();input.focus();loadGuides()}
+    function hide(){arrival?.remove();stopped=true;helper.hidden=true;SerpaDragon.remember(settings)}
+    function open(){trigger.querySelector(".dock26")?.remove();hide();toggleMenu(false);paint();dialog.showModal();input.focus();loadGuides()}
     trigger.onclick=open;
+    dialog.addEventListener('close',dock);
     input.oninput=paint;dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
     document.body.append(helper);
     function appear(){
       if(stopped||!SerpaDragon.allowed(settings))return;
       if(document.hidden||one('dialog[open]')||nav.classList.contains('shown')){window.setTimeout(appear,750);return}
-      SerpaDragon.draw(helper,settings,open,hide,false,en);
+      arrival?.remove();
+      SerpaDragon.draw(helper,settings,open,()=>{dock();hide()},false,en);
+      helper.classList.remove('fly');
       helper.hidden=false;SerpaDragon.remember(settings);
     }
     const elapsed=typeof performance!=='undefined'?performance.now():0;
